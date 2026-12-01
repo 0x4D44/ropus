@@ -1263,16 +1263,7 @@ impl OpusMSEncoder {
     }
 
     pub fn get_bitrate(&self) -> i32 {
-        // Sum of per-stream effective bitrates. Reads each sub-encoder's
-        // `bitrate_bps` (the value the last encode used, which is what the
-        // pre-existing `ms_get_bitrate` returned). Differs from the public
-        // `OpusEncoder::get_bitrate`, which recomputes from `user_bitrate_bps`
-        // — the historical MS aggregate is preserved here.
-        let mut total = 0i32;
-        for enc in &self.encoders {
-            total += enc.current_bitrate_bps();
-        }
-        total
+        self.encoders.iter().map(OpusEncoder::get_bitrate).sum()
     }
 
     /// Get combined final range (XOR of all sub-stream ranges).
@@ -1543,10 +1534,7 @@ impl OpusMSEncoder {
     }
 
     pub fn get_lookahead(&self) -> i32 {
-        // Historical MS aggregate semantics: report just `delay_compensation`
-        // from stream 0 (not the public `OpusEncoder::get_lookahead`, which
-        // also adds `fs/400`). Preserved unchanged in this commit.
-        self.encoders[0].delay_compensation()
+        self.encoders[0].get_lookahead()
     }
 
     pub fn get_encoder(&self, stream_id: usize) -> Option<&OpusEncoder> {
@@ -3242,10 +3230,7 @@ mod tests {
         assert_eq!(&mapping[..6], &[0, 4, 1, 2, 3, 5]);
         assert_eq!(enc.get_application(), OPUS_APPLICATION_AUDIO);
         assert_eq!(enc.get_sample_rate(), 48000);
-        assert_eq!(
-            enc.get_lookahead(),
-            enc.get_encoder(0).unwrap().delay_compensation()
-        );
+        assert_eq!(enc.get_lookahead(), 312);
         assert!(enc.get_encoder(1).is_some());
         assert!(enc.get_encoder(99).is_none());
         assert!(enc.get_encoder_mut(0).is_some());
@@ -3286,7 +3271,7 @@ mod tests {
         assert_eq!(child.get_vbr(), 0);
         assert_eq!(child.get_expert_frame_duration(), OPUS_FRAMESIZE_20_MS);
         assert_eq!(child.get_lsb_depth(), 14);
-        assert_eq!(child.delay_compensation(), enc.get_lookahead());
+        assert_eq!(child.get_lookahead(), enc.get_lookahead());
 
         enc.preemph_mem[0] = 17;
         enc.window_mem[0] = 29;
