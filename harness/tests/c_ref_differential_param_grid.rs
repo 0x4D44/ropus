@@ -134,10 +134,12 @@ unsafe extern "C" {
 // `opus_private.h` in the C reference (and match
 // `harness/src/bindings.rs`).
 const OPUS_SET_BITRATE_REQUEST: c_int = 4002;
+const OPUS_GET_BITRATE_REQUEST: c_int = 4003;
 const OPUS_SET_MAX_BANDWIDTH_REQUEST: c_int = 4004;
 const OPUS_SET_VBR_REQUEST: c_int = 4006;
 const OPUS_SET_COMPLEXITY_REQUEST: c_int = 4010;
 const OPUS_SET_VBR_CONSTRAINT_REQUEST: c_int = 4020;
+const OPUS_GET_LOOKAHEAD_REQUEST: c_int = 4027;
 const OPUS_SET_FORCE_MODE_REQUEST: c_int = 11002;
 
 // ---------------------------------------------------------------------------
@@ -785,6 +787,30 @@ fn test_force_mode_grid_celt_only() {
 // multistream oracle classifier.
 // ---------------------------------------------------------------------------
 
+fn assert_ms_getters_match(label: &str, rust_enc: &OpusMSEncoder, c_enc: *mut u8) {
+    let (c_bitrate, c_lookahead) = unsafe {
+        let mut bitrate: i32 = 0;
+        let mut lookahead: i32 = 0;
+        opus_multistream_encoder_ctl(c_enc, OPUS_GET_BITRATE_REQUEST, &mut bitrate as *mut i32);
+        opus_multistream_encoder_ctl(
+            c_enc,
+            OPUS_GET_LOOKAHEAD_REQUEST,
+            &mut lookahead as *mut i32,
+        );
+        (bitrate, lookahead)
+    };
+    assert_eq!(
+        rust_enc.get_bitrate(),
+        c_bitrate,
+        "[{label}] GET_BITRATE mismatch"
+    );
+    assert_eq!(
+        rust_enc.get_lookahead(),
+        c_lookahead,
+        "[{label}] GET_LOOKAHEAD mismatch"
+    );
+}
+
 fn run_multistream_cell(
     label: &str,
     channels: i32,
@@ -846,6 +872,8 @@ fn run_multistream_cell(
         c_mapping.as_slice(),
         "[{label}] mapping mismatch"
     );
+
+    assert_ms_getters_match(&format!("{label}/init"), &rust_enc, c_enc);
 
     // --- Rust + C decoders (matching mapping/streams/coupled).
     let mut rust_dec = OpusMSDecoder::new(sr, channels, streams, coupled_streams, &mapping)
@@ -1016,6 +1044,8 @@ fn run_multistream_cell(
         }
     }
 
+    assert_ms_getters_match(&format!("{label}/end"), &rust_enc, c_enc);
+
     unsafe {
         opus_multistream_encoder_destroy(c_enc);
         opus_multistream_decoder_destroy(c_dec);
@@ -1061,6 +1091,80 @@ fn test_multistream_grid_4ch_family2_ambisonic() {
         pcm.extend_from_slice(&extra);
     }
     run_multistream_cell("ms/4ch-fam2-foa", 4, 2, &pcm, 10, 3);
+}
+
+#[test]
+fn test_multistream_getters_rld_10ms() {
+    let label = "ms/getters-6ch-rld-10ms";
+    let sr: i32 = 48_000;
+    let channels: i32 = 6;
+    let frame_size: i32 = 480; // 10 ms @ 48 kHz
+    let application = OPUS_APPLICATION_RESTRICTED_LOWDELAY;
+
+    let (mut rust_enc, streams, _, _) = OpusMSEncoder::new_surround(sr, channels, 1, application)
+        .unwrap_or_else(|e| panic!("[{label}] Rust new_surround failed: {e}"));
+    let c_enc = unsafe {
+        let mut err: c_int = 0;
+        let mut cs: c_int = 0;
+        let mut cc: c_int = 0;
+        let mut cm = vec![0u8; channels as usize];
+        let enc = opus_multistream_surround_encoder_create(
+            sr,
+            channels,
+            1,
+            &mut cs,
+            &mut cc,
+            cm.as_mut_ptr(),
+            application,
+            &mut err,
+        );
+        assert!(
+            !enc.is_null() && err == 0,
+            "[{label}] C surround_create err={err}"
+        );
+        enc
+    };
+
+    assert_ms_getters_match(&format!("{label}/init"), &rust_enc, c_enc);
+
+    // Encoding stays on an explicit bitrate: with OPUS_AUTO, C picks the
+    // surround bandwidth from the raw sentinel while Rust uses the allocated
+    // rate sum, so the packets differ.
+    let bitrate = 64_000 * channels;
+    let _ = rust_enc.set_bitrate(bitrate);
+    unsafe { opus_multistream_encoder_ctl(c_enc, OPUS_SET_BITRATE_REQUEST, bitrate) };
+    assert_ms_getters_match(&format!("{label}/bitrate"), &rust_enc, c_enc);
+
+    let pcm = patterned_pcm_nch(frame_size as usize, channels as usize, 71, 2);
+    let frame_samples = frame_size as usize * channels as usize;
+    let max_packet = (4000 * streams) as usize;
+    for (f, frame) in pcm.chunks_exact(frame_samples).enumerate() {
+        let mut rust_buf = vec![0u8; max_packet];
+        let n = rust_enc
+            .encode(frame, frame_size, &mut rust_buf, max_packet as i32)
+            .unwrap_or_else(|e| panic!("[{label}/frame{f}] Rust MS encode failed: {e}"));
+        rust_buf.truncate(n as usize);
+        let c_packet = unsafe {
+            let mut buf = vec![0u8; max_packet];
+            let m = opus_multistream_encode(
+                c_enc,
+                frame.as_ptr(),
+                frame_size,
+                buf.as_mut_ptr(),
+                max_packet as i32,
+            );
+            assert!(m > 0, "[{label}/frame{f}] C MS encode returned {m}");
+            buf.truncate(m as usize);
+            buf
+        };
+        assert_eq!(
+            rust_buf, c_packet,
+            "[{label}/frame{f}] compressed bytes mismatch"
+        );
+        assert_ms_getters_match(&format!("{label}/frame{f}"), &rust_enc, c_enc);
+    }
+
+    unsafe { opus_multistream_encoder_destroy(c_enc) };
 }
 
 // ---------------------------------------------------------------------------

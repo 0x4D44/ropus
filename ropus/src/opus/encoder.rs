@@ -1620,29 +1620,9 @@ impl OpusEncoder {
     // family — matching the C reference's
     // `opus_multistream_encoder_ctl` → `opus_encoder_ctl` dispatch.
     //
-    // The few read-only field views below have no public equivalent with
-    // matching semantics (`get_bitrate` recomputes from `user_bitrate_bps`;
-    // `get_lookahead` adds `fs/400`). They expose private state in a
-    // narrowly-scoped, side-effect-free way so multistream can preserve its
-    // historical aggregate behavior unchanged in this commit.
+    // The read-only views below expose private state the wrapper needs
+    // and that has no public getter, without side effects.
     // -----------------------------------------------------------------------
-
-    /// Current encode-time bitrate in bits/s. `bitrate_bps` is set by the
-    /// per-frame derivation in `encode_native` (see L1738/L1751); this is
-    /// the *effective* rate the last encode used, not a recomputation from
-    /// `user_bitrate_bps`. Used by `OpusMSEncoder::get_bitrate` to sum
-    /// per-stream effective rates.
-    pub(crate) fn current_bitrate_bps(&self) -> i32 {
-        self.bitrate_bps
-    }
-
-    /// Codec delay compensation in samples. Used by
-    /// `OpusMSEncoder::get_lookahead` to report the wrapper's lookahead
-    /// (which historically returns just `delay_compensation`, not the full
-    /// public `get_lookahead` value).
-    pub(crate) fn delay_compensation(&self) -> i32 {
-        self.delay_compensation
-    }
 
     /// CELT mode handle, if a CELT sub-encoder exists. Used by surround
     /// analysis in `OpusMSEncoder::encode_native` to drive the per-band
@@ -5064,7 +5044,6 @@ mod tests {
         assert_eq!(enc.get_expert_frame_duration(), OPUS_FRAMESIZE_10_MS);
         assert_eq!(enc.get_lsb_depth(), 12);
         assert_eq!(enc.get_complexity(), 7);
-        assert_eq!(enc.delay_compensation(), enc.delay_compensation);
         assert!(enc.celt_mode().is_some());
         assert_eq!(enc.get_hp_mem(), [1, 2, 3, 4]);
         assert_eq!(enc.get_variable_hp_smth2(), 123456);
