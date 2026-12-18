@@ -186,9 +186,9 @@ pub fn read<P: AsRef<Path>>(path: P) -> Result<Wav, Box<dyn Error>> {
 
     // Decode interleaved 16-bit LE samples.
     let mut samples = Vec::with_capacity(data.len() / 2);
-    // chunks_exact drops a trailing odd byte; legal WAV is always even, so this is fine.
-    for pair in data.chunks_exact(2) {
-        samples.push(i16::from_le_bytes([pair[0], pair[1]]));
+    // as_chunks drops a trailing odd byte; legal WAV is always even, so this is fine.
+    for pair in data.as_chunks::<2>().0 {
+        samples.push(i16::from_le_bytes(*pair));
     }
 
     Ok(Wav {

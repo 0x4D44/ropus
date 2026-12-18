@@ -2128,10 +2128,7 @@ fn mapping_matrix_valid_size(rows: i32, cols: i32) -> bool {
         return false;
     }
     let size = rows as i64 * cols as i64 * 2;
-    if size > 65004 {
-        return false;
-    }
-    true
+    size <= 65004
 }
 
 // ===========================================================================

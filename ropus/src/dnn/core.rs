@@ -961,8 +961,10 @@ fn read_i32_ne(data: &[u8], offset: usize) -> i32 {
 fn bytes_to_f32_vec(data: &[u8]) -> Result<Vec<f32>, ()> {
     let mut values = allocation::try_vec_with_capacity(data.len() / 4)?;
     values.extend(
-        data.chunks_exact(4)
-            .map(|c| f32::from_ne_bytes([c[0], c[1], c[2], c[3]])),
+        data.as_chunks::<4>()
+            .0
+            .iter()
+            .map(|c| f32::from_ne_bytes(*c)),
     );
     Ok(values)
 }
@@ -976,8 +978,10 @@ fn bytes_to_i8_vec(data: &[u8]) -> Result<Vec<i8>, ()> {
 fn bytes_to_i32_vec(data: &[u8]) -> Result<Vec<i32>, ()> {
     let mut values = allocation::try_vec_with_capacity(data.len() / 4)?;
     values.extend(
-        data.chunks_exact(4)
-            .map(|c| i32::from_ne_bytes([c[0], c[1], c[2], c[3]])),
+        data.as_chunks::<4>()
+            .0
+            .iter()
+            .map(|c| i32::from_ne_bytes(*c)),
     );
     Ok(values)
 }
