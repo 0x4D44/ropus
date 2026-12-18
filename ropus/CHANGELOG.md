@@ -4,6 +4,86 @@ All notable changes to the `ropus` crate are documented here. The format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this
 crate aims to follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.13.0] - 2026-12-18
+
+First crates.io publish since `0.12.18` (2026-05-11). Theme: hardening the
+public API against malformed input. Most fixes turn a panic or out-of-bounds
+access on hostile input into a stable Opus error, and close the multistream
+gaps that remained against the C reference. This is a minor bump because
+some public items were removed or changed signature (see **Changed**).
+
+### Changed (breaking)
+
+- Removed public access to internal DSP helpers that were not meant to be
+  part of the API: `celt::fft::{opus_fft, opus_ifft, opus_fft_impl}`,
+  `celt::simd::{xcorr_kernel_simd, celt_maxabs32_simd,
+  denormalise_band_simd, mdct_window_simd}`,
+  `silk::common::silk_lpc_analysis_filter`, and
+  `silk::encoder::{silk_warped_autocorrelation, silk_corr_matrix,
+  silk_corr_vector, silk_burg_modified}`. (ROP-BUG-FLUX-00007, `8606625`)
+- `OpusDecoder::fec_add` and `LPCNetPLCState::fec_add` now return
+  `Result<(), i32>`. They reject feature slices of the wrong width and
+  calls made when the queue is full, without changing queue state.
+  (`3fd7739`)
+- Low-level `OpusDecoder::decode` (i16) requires a slice of at least
+  `frame_size * channels`, even when the packet is shorter;
+  `decode24`/`decode_float` need only the samples actually decoded. Passing
+  a `frame_size` larger than the slice now returns `OPUS_BUFFER_TOO_SMALL`
+  instead of indexing past it. The high-level `Decoder` is unaffected.
+  (`714b1d5`)
+- `OpusMSEncoder::set_expert_frame_duration` now returns an `i32` status.
+  Unsupported durations are rejected without changing encoder state.
+  (ROP-BUG-FLUX-00011, `11355cd`)
+
+### Added
+
+- Fallible `try_new` constructors across the codec and DNN state types,
+  plus fallible allocation helpers in `allocation`, so allocation failure
+  is reported rather than aborting.
+  (`a4a5fd4`)
+- `OpusMSDecoder::get_sample_rate`. (`8b51233`)
+
+### Fixed
+
+- `OpusDecoder::decode`/`decode24`/`decode_float` accept a `frame_size` above
+  120 ms, as C `opus_decode` does: a packet decodes to its own duration and
+  PLC fills the request. An unreleased hardening change had rejected these
+  calls with `OPUS_BAD_ARG`. (ROP-BUG-NMI-00002, `9e21681`)
+- C ABI `opus_packet_extensions_parse`/`_parse_ext` return every record of a
+  payload that uses repeat indicators, instead of `OPUS_BUFFER_TOO_SMALL`
+  once records outnumber bytes. (ROP-BUG-NMI-00002, `0f24865`)
+- Multistream encoder: `get_lookahead` returned 192 instead of 312 samples
+  (it left out the 2.5 ms term), and `get_bitrate` summed internal rates
+  instead of each stream's `OPUS_GET_BITRATE`. Both now match C. Thanks
+  to StayBlue (PR #2). (`f142f53`)
+- Packet parsing: claimed lengths beyond the input slice are rejected
+  before parsing or repacketizer buffer access. (`2a9229b`)
+- Low-level encode/decode calls check frame-size products and use fallible
+  temporaries instead of panicking on short slices. (`714b1d5`)
+- Packet extensions: the parser rejects inconsistent lengths and counts,
+  and generation preflights frame counts, payload spans and output
+  capacity. (`d937f3b`, `80d762b`)
+- DRED: invalid sample rates and latent counts are rejected before
+  parsing or processing. (`09268fc`)
+- Multistream and projection: undersized mapping/matrix slices and
+  negative frame sizes return `OPUS_BAD_ARG` (ROP-BUG-FLUX-00008, -00009);
+  decoder gain, phase and complexity setters go through the validated
+  per-stream setters (ROP-BUG-FLUX-00010); decoder reset clears neural PLC
+  history while keeping loaded weights (ROP-BUG-FLUX-00012).
+  (`cfc23f6`, `f706f8a`, `ab04c06`, `a38df9b`)
+- C ABI support: projection and float multistream staging are clamped to the
+  120 ms codec limit, and temporary allocation failures are reported.
+  (ROP-BUG-CRUCIBLE-00005, `8b51233`, `a4a5fd4`)
+- Float decoding reuses its scratch buffer across packets instead of
+  allocating per packet. (`f77319f`)
+
+### Tooling / Build
+
+- Workspace is clean under Rust 1.100 clippy. (`018ad0f`, `6175a72`)
+- SILK encode tracing is opt-in behind the `trace-silk-encode` feature.
+  (`a7dc551`)
+- Faster codec builds on Apple Silicon. (`b2124c9`)
+
 ## [0.12.18] - 2026-05-11
 
 First crates.io publish since `0.12.6` (2026-05-04). This entry consolidates
