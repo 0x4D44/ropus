@@ -549,9 +549,11 @@ pub struct OpusDecoder {
 // ===========================================================================
 
 impl OpusDecoder {
+    /// Like C `opus_decode`, accept any positive frame_size: a packet
+    /// decodes to its own duration and PLC fills the request. The caller's
+    /// slice is the only upper bound, checked against the returned count.
     fn validate_frame_size(&self, frame_size: i32) -> Result<usize, i32> {
-        let max_frame_size = max_frame_size(self.fs).ok_or(OPUS_BAD_ARG)?;
-        if frame_size <= 0 || frame_size > max_frame_size {
+        if frame_size <= 0 {
             return Err(OPUS_BAD_ARG);
         }
         checked_sample_count(frame_size, self.channels).ok_or(OPUS_BAD_ARG)
@@ -2471,17 +2473,57 @@ mod tests {
             dec.decode_native(None, &mut pcm, 120, false, false, None),
             Err(OPUS_BUFFER_TOO_SMALL)
         );
+        // C has no upper bound on frame_size; the caller's buffer is the
+        // only limit, so an oversized request on a short slice is too small.
         assert_eq!(
             dec.decode(None, &mut pcm, max_frame_size + 1, false),
-            Err(OPUS_BAD_ARG)
+            Err(OPUS_BUFFER_TOO_SMALL)
         );
         assert_eq!(
             dec.decode24(None, &mut [0i32; 1], i32::MAX, false),
-            Err(OPUS_BAD_ARG)
+            Err(OPUS_BUFFER_TOO_SMALL)
         );
         assert_eq!(
             dec.decode_float(None, &mut [0.0f32; 1], i32::MAX, false),
-            Err(OPUS_BAD_ARG)
+            Err(OPUS_BUFFER_TOO_SMALL)
+        );
+        assert_eq!(dec.decode(None, &mut pcm, 0, false), Err(OPUS_BAD_ARG));
+        assert_eq!(dec.decode(None, &mut pcm, -1, false), Err(OPUS_BAD_ARG));
+    }
+
+    /// C `opus_decode` accepts any positive frame_size (libopus's own tests
+    /// pass 5760 at every rate). A packet decodes to its own duration; PLC
+    /// fills the whole request.
+    #[test]
+    fn test_decode_accepts_frame_size_above_120ms_like_c() {
+        let fs = 16000;
+        let request = 5760; // 120 ms at 48 kHz = 360 ms at 16 kHz
+        let mut enc = OpusEncoder::new(fs, 2, OPUS_APPLICATION_RESTRICTED_LOWDELAY).unwrap();
+        let pcm_in = patterned_pcm_i16(320, 2, 91);
+        let mut packet_buf = vec![0u8; 1500];
+        let len = enc.encode(&pcm_in, 320, &mut packet_buf, 1500).unwrap();
+        let packet = &packet_buf[..len as usize];
+
+        let mut dec = OpusDecoder::new(fs, 2).unwrap();
+        let mut pcm = vec![0i16; request as usize * 2];
+        assert_eq!(dec.decode(Some(packet), &mut pcm, request, false), Ok(320));
+        assert_eq!(dec.decode(None, &mut pcm, request, false), Ok(request));
+
+        let mut pcm24 = vec![0i32; request as usize * 2];
+        assert_eq!(
+            dec.decode24(Some(packet), &mut pcm24, request, false),
+            Ok(320)
+        );
+        assert_eq!(dec.decode24(None, &mut pcm24, request, false), Ok(request));
+
+        let mut pcmf = vec![0.0f32; request as usize * 2];
+        assert_eq!(
+            dec.decode_float(Some(packet), &mut pcmf, request, false),
+            Ok(320)
+        );
+        assert_eq!(
+            dec.decode_float(None, &mut pcmf, request, false),
+            Ok(request)
         );
     }
 
