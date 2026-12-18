@@ -629,8 +629,10 @@ pub fn main() {
             let start = i * bytes_per_frame;
             let frame_bytes = &pcm_bytes[start..start + bytes_per_frame];
             let pcm: Vec<i16> = frame_bytes
-                .chunks_exact(2)
-                .map(|c| i16::from_le_bytes([c[0], c[1]]))
+                .as_chunks::<2>()
+                .0
+                .iter()
+                .map(|c| i16::from_le_bytes(*c))
                 .collect();
             pcm_frames.push(pcm);
         }

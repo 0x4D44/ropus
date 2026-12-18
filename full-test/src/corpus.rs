@@ -1842,6 +1842,7 @@ expected_sha256 = "{pinned_digest}"
         );
     }
 
+    #[cfg(unix)]
     fn unpinned_manifest() -> String {
         r#"
 [[entries]]
@@ -1862,6 +1863,7 @@ channels = 1
         .to_string()
     }
 
+    #[cfg(unix)]
     fn sha256_hex(bytes: &[u8]) -> String {
         sha256_hex_of_bytes(bytes)
     }

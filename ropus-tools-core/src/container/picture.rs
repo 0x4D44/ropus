@@ -121,15 +121,13 @@ pub fn base64_encode(data: &[u8]) -> String {
     const ALPHABET: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
 
     let mut out = String::with_capacity(data.len().div_ceil(3) * 4);
-    let mut chunks = data.chunks_exact(3);
-    for chunk in &mut chunks {
-        let (b0, b1, b2) = (chunk[0], chunk[1], chunk[2]);
+    let (chunks, rem) = data.as_chunks::<3>();
+    for &[b0, b1, b2] in chunks {
         out.push(ALPHABET[(b0 >> 2) as usize] as char);
         out.push(ALPHABET[(((b0 & 0x03) << 4) | (b1 >> 4)) as usize] as char);
         out.push(ALPHABET[(((b1 & 0x0F) << 2) | (b2 >> 6)) as usize] as char);
         out.push(ALPHABET[(b2 & 0x3F) as usize] as char);
     }
-    let rem = chunks.remainder();
     match rem.len() {
         0 => {}
         1 => {

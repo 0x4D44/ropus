@@ -220,8 +220,8 @@ fn read_pcm_file(path: &Path) -> std::io::Result<Vec<i16>> {
     f.read_to_end(&mut bytes)?;
     assert!(bytes.len().is_multiple_of(2), "odd-length PCM file");
     let mut pcm = Vec::with_capacity(bytes.len() / 2);
-    for ch in bytes.chunks_exact(2) {
-        pcm.push(i16::from_le_bytes([ch[0], ch[1]]));
+    for ch in bytes.as_chunks::<2>().0 {
+        pcm.push(i16::from_le_bytes(*ch));
     }
     Ok(pcm)
 }

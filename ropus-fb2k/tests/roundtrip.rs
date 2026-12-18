@@ -2261,7 +2261,7 @@ fn rg_track_gain_r128() {
 
 #[test]
 fn rg_r128_raw_i16_boundaries_are_accepted() {
-    for (raw, expected) in [("-32768", -123.0f32), ("32767", 132.99609375f32)] {
+    for (raw, expected) in [("-32768", -123.0f32), ("32767", 5.0 + 32767.0f32 / 256.0)] {
         let bytes = build_opus_fixture("v", &[("R128_TRACK_GAIN", raw)]);
         let (_io, handle) = open_from_bytes(bytes);
         assert!(!handle.is_null(), "fixture with {raw} must open");

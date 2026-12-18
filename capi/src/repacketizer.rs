@@ -306,9 +306,7 @@ pub unsafe extern "C" fn opus_repacketizer_out_range_impl(
             return OPUS_BAD_ARG;
         }
         let frame_count = (end - begin) as usize;
-        let max_extensions = (maxlen as usize)
-            .checked_mul(frame_count)
-            .unwrap_or(usize::MAX);
+        let max_extensions = (maxlen as usize).saturating_mul(frame_count);
         if nb_extensions as usize > max_extensions {
             return OPUS_BUFFER_TOO_SMALL;
         }

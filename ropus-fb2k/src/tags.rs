@@ -588,7 +588,7 @@ mod tests {
     #[test]
     fn r128_gain_requires_exact_raw_i16_grammar() {
         assert_eq!(parse_r128_gain("-32768"), Some(-123.0));
-        assert_eq!(parse_r128_gain("32767"), Some(132.99609375));
+        assert_eq!(parse_r128_gain("32767"), Some(5.0 + 32767.0 / 256.0));
 
         for value in ["-32769", "32768", " -1280", "-1280 ", "0000000", "é"] {
             assert!(

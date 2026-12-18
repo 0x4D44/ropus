@@ -3266,8 +3266,10 @@ fn diag_celt_encoder_state_divergence_music() {
 
     // PCM as i16.
     let pcm: Vec<i16> = pcm_bytes
-        .chunks_exact(2)
-        .map(|b| i16::from_le_bytes([b[0], b[1]]))
+        .as_chunks::<2>()
+        .0
+        .iter()
+        .map(|b| i16::from_le_bytes(*b))
         .collect();
 
     let frame_size: i32 = sample_rate / 50; // 20 ms = 960

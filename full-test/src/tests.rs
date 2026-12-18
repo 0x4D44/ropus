@@ -107,6 +107,7 @@ impl Stage2Profile {
 enum CargoTermination {
     Success,
     ExitCode(i32),
+    #[cfg(unix)]
     Signal(i32),
     Other,
 }
@@ -137,6 +138,7 @@ impl CargoTermination {
             Self::ExitCode(code) => Some(format!(
                 "cargo exited with status {code} without a recognized test or build failure"
             )),
+            #[cfg(unix)]
             Self::Signal(signal) => Some(format!(
                 "cargo terminated by signal {signal} without a recognized test or build failure"
             )),
@@ -762,6 +764,7 @@ mod unit_tests {
         );
     }
 
+    #[cfg(unix)]
     #[test]
     fn signal_terminated_cargo_fails_stage() {
         let tests =

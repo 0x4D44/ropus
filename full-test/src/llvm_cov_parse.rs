@@ -156,10 +156,7 @@ fn is_workspace_path(path_fwd: &str) -> bool {
     // Also reject absolute paths that start with any excluded segment (no
     // leading slash on the match side).
     const EXCLUDE_PREFIXES: &[&str] = &["reference/", "tests/vectors/", "target/", "full-test/"];
-    if EXCLUDE_PREFIXES.iter().any(|pre| path_fwd.starts_with(pre)) {
-        return false;
-    }
-    true
+    !EXCLUDE_PREFIXES.iter().any(|pre| path_fwd.starts_with(pre))
 }
 
 struct FileSummary {

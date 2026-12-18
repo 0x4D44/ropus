@@ -104,8 +104,8 @@ pub fn parse_pcm16_wav(data: &[u8]) -> Result<Pcm16Wav, String> {
                 ));
             }
             let mut pcm = Vec::with_capacity(payload.len() / 2);
-            for sample in payload.chunks_exact(2) {
-                pcm.push(i16::from_le_bytes([sample[0], sample[1]]));
+            for sample in payload.as_chunks::<2>().0 {
+                pcm.push(i16::from_le_bytes(*sample));
             }
             samples = Some(pcm);
         }

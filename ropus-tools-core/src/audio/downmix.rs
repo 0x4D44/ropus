@@ -25,8 +25,8 @@ pub fn downmix_to_mono(interleaved: &[f32], channels: usize) -> Result<Vec<f32>>
             }
             let frames = interleaved.len() / 2;
             let mut out = Vec::with_capacity(frames);
-            for frame in interleaved.chunks_exact(2) {
-                out.push((frame[0] + frame[1]) * 0.5);
+            for [left, right] in interleaved.as_chunks::<2>().0 {
+                out.push((left + right) * 0.5);
             }
             Ok(out)
         }

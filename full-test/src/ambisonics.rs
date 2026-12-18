@@ -196,12 +196,9 @@ pub fn parse_summary(stdout: &str) -> (bool, Vec<OrderOutcome>) {
 /// `  FAIL order N: <detail>`. Returns `None` on any malformed shape.
 fn parse_order_line(line: &str) -> Option<OrderOutcome> {
     let trimmed = line.trim_start();
-    let (passed, rest) = if let Some(rest) = trimmed.strip_prefix("PASS order ") {
-        (true, rest)
-    } else if let Some(rest) = trimmed.strip_prefix("FAIL order ") {
-        (false, rest)
-    } else {
-        return None;
+    let (passed, rest) = match trimmed.strip_prefix("PASS order ") {
+        Some(rest) => (true, rest),
+        None => (false, trimmed.strip_prefix("FAIL order ")?),
     };
     // `rest` looks like "1: 5 frames, encode 5/5, decode 5/5". Split on the
     // first colon to peel off the numeric order.

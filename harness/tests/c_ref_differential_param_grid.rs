@@ -191,8 +191,10 @@ fn read_wav_i16(rel_path: &[&str]) -> Wav {
     assert!(!pcm_bytes.is_empty(), "no data chunk in {}", path.display());
 
     let samples: Vec<i16> = pcm_bytes
-        .chunks_exact(2)
-        .map(|c| i16::from_le_bytes([c[0], c[1]]))
+        .as_chunks::<2>()
+        .0
+        .iter()
+        .map(|c| i16::from_le_bytes(*c))
         .collect();
     Wav {
         channels,

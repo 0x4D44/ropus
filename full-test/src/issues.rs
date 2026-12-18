@@ -35,7 +35,7 @@ pub fn extract(stderr: &str) -> Vec<String> {
         let trimmed = line.trim_start();
         let classification = ansi_sgr_regex().replace_all(line, "");
         let classification = classification.trim_start();
-        if re.is_match(&classification) {
+        if re.is_match(classification) {
             out.push(trimmed.trim_end().to_string());
         }
     }
