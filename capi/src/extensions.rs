@@ -57,6 +57,11 @@ fn try_empty_extensions<'a>(capacity: usize) -> Result<Vec<RExt<'a>>, ()> {
     )
 }
 
+/// Upper bound on the records a payload of `len` bytes can yield.
+fn max_parsed_extensions(len: usize, nb_frames: c_int) -> usize {
+    len.saturating_mul(nb_frames.max(1) as usize)
+}
+
 // -------------------- count --------------------
 
 /// `opus_packet_extensions_count(data, len, nb_frames)`.
@@ -158,10 +163,11 @@ pub unsafe extern "C" fn opus_packet_extensions_parse(
         let slice = unsafe { std::slice::from_raw_parts(data, len as usize) };
         // Per-call heap allocation: `cap` can reach ~9552 in
         // `test_random_extensions_parse`, too large for the stack.
-        // A packet cannot contain more extension records than bytes. Keep the
+        // Repeat indicators let one header byte yield an extension in every
+        // frame, so a packet holds at most len * nb_frames records. Keep the
         // caller's larger capacity for the C-visible contract, but avoid
         // allocating a duplicate array for impossible entries.
-        let capacity = (cap as usize).min(slice.len());
+        let capacity = (cap as usize).min(max_parsed_extensions(slice.len(), nb_frames));
         let mut out = match try_empty_extensions(capacity) {
             Ok(out) => out,
             Err(()) => return OPUS_ALLOC_FAIL,
@@ -271,10 +277,11 @@ pub unsafe extern "C" fn opus_packet_extensions_parse_ext(
         } else {
             &[][..]
         };
-        // A packet cannot contain more extension records than bytes. Keep the
+        // Repeat indicators let one header byte yield an extension in every
+        // frame, so a packet holds at most len * nb_frames records. Keep the
         // caller's larger capacity for the C-visible contract, but avoid
         // allocating a duplicate array for impossible entries.
-        let capacity = (cap as usize).min(slice.len());
+        let capacity = (cap as usize).min(max_parsed_extensions(slice.len(), nb_frames));
         let mut out = match try_empty_extensions(capacity) {
             Ok(out) => out,
             Err(()) => return OPUS_ALLOC_FAIL,
@@ -335,9 +342,7 @@ pub unsafe extern "C" fn opus_packet_extensions_generate(
         if nb_extensions > 0 && nb_frames == 0 {
             return OPUS_BAD_ARG;
         }
-        let max_extensions = (len as usize)
-            .checked_mul(nb_frames as usize)
-            .unwrap_or(usize::MAX);
+        let max_extensions = (len as usize).saturating_mul(nb_frames as usize);
         if nb_extensions as usize > max_extensions {
             return OPUS_BUFFER_TOO_SMALL;
         }
@@ -392,4 +397,86 @@ pub unsafe extern "C" fn opus_packet_extensions_generate(
         };
         r_generate(buf_slice, len, &owned, nb_frames, pad != 0)
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// One zero-length extension per frame of a 48-frame packet. The
+    /// generator encodes the run with a repeat indicator, so the payload holds
+    /// fewer bytes than extensions. C parses all 48; the shim must too.
+    fn repeated_payload() -> Vec<u8> {
+        let exts: Vec<RExt> = (0..48)
+            .map(|frame| RExt {
+                id: 3,
+                frame,
+                data: &[],
+                len: 0,
+            })
+            .collect();
+        let mut buf = vec![0u8; 256];
+        let n = r_generate(Some(&mut buf), 256, &exts, 48, false);
+        assert!(n > 0, "generate failed: {n}");
+        buf.truncate(n as usize);
+        assert!(
+            buf.len() < 48,
+            "payload not compressed: {} bytes",
+            buf.len()
+        );
+        buf
+    }
+
+    fn blank() -> OpusExtensionDataC {
+        OpusExtensionDataC {
+            id: -1,
+            frame: -1,
+            data: std::ptr::null(),
+            len: -1,
+        }
+    }
+
+    #[test]
+    fn parse_returns_more_extensions_than_payload_bytes() {
+        let payload = repeated_payload();
+        let mut out = vec![blank(); 64];
+        let mut nb = out.len() as i32;
+        let ret = unsafe {
+            opus_packet_extensions_parse(
+                payload.as_ptr(),
+                payload.len() as i32,
+                out.as_mut_ptr(),
+                &mut nb,
+                48,
+            )
+        };
+        assert_eq!(ret, 0);
+        assert_eq!(nb, 48);
+        for (i, ext) in out[..48].iter().enumerate() {
+            assert_eq!((ext.id, ext.frame, ext.len), (3, i as c_int, 0));
+        }
+    }
+
+    #[test]
+    fn parse_ext_returns_more_extensions_than_payload_bytes() {
+        let payload = repeated_payload();
+        let counts = [1i32; 48];
+        let mut out = vec![blank(); 64];
+        let mut nb = out.len() as i32;
+        let ret = unsafe {
+            opus_packet_extensions_parse_ext(
+                payload.as_ptr(),
+                payload.len() as i32,
+                out.as_mut_ptr(),
+                &mut nb,
+                counts.as_ptr(),
+                48,
+            )
+        };
+        assert_eq!(ret, 0);
+        assert_eq!(nb, 48);
+        for (i, ext) in out[..48].iter().enumerate() {
+            assert_eq!((ext.id, ext.frame, ext.len), (3, i as c_int, 0));
+        }
+    }
 }
