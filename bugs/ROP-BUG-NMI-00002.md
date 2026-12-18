@@ -1,0 +1,50 @@
+# ROP-BUG-NMI-00002 — Trunk red: Rust decode rejects oversized frame_size; libopus conformance tests abort
+
+- **State:** Open
+- **Priority:** Must
+- **Severity:** High
+- **Area:** opus/decoder
+- **Raised:** 2026-12-18T19:24:31Z
+- **Discovery source:** Agent
+- **Owner:** -
+- **Owner role:** -
+- **Owner run:** -
+- **Owner host:** -
+- **Owner branch:** -
+- **Owner base:** -
+- **Owner fingerprint:** -
+- **Owner since:** -
+- **Owner until:** -
+- **Verify retry after:** -
+- **Held branch:** -
+- **Legacy fixed run:** -
+- **Attempts:** fix=0, doubt=0, indeterminate=0
+- **State history:** Open (2026-12-18T19:24:31Z, raised via `deltic bugs new --land` model=claude-opus-5-5)
+
+## Observation
+
+Found by the ropus 0.13.0 release gate on 2026-12-18 (`cargo test --workspace --locked` at origin/main cef079b plus lint-only edits, with reference and weights fetched). The trunk has no sentinel, so this was not seen earlier.
+
+Failures:
+
+1. `harness/tests/c_ref_differential_param_grid.rs`: 8 cells fail with "Rust decode failed: -1" (OPUS_BAD_ARG): bandwidth NB/MB/WB/SWB, force-mode SILK/hybrid, and RLD cx9/cx10 at 16 kHz. The test decodes with `frame_size = 5760` and a buffer of that size. C `opus_decode` accepts this; Rust rejects it.
+   Cause (from git log -L): `OpusDecoder::validate_frame_size` (`ropus/src/opus/decoder.rs`, about line 553), added in 714b1d5 "Fix low-level Opus buffer bounds" (2026-09-13), returns BAD_ARG when `frame_size > max_frame_size(fs)`. C has no such upper bound. It only needs the decoded count to fit (OPUS_BUFFER_TOO_SMALL otherwise). Callers that pass one buffer of 120 ms at 48 kHz for every rate break.
+
+2. `tests/conformance` (the libopus test programs run through the C ABI), each aborting with STATUS_STACK_BUFFER_OVERRUN after a libopus assertion:
+   - decode: `reference/tests/test_opus_decode.c:195`
+   - encode: `reference/tests/test_opus_encode.c:648`
+   - extensions: `reference/tests/test_opus_extensions.c:607` ("FAIL - expected frame between 0 and nb_frames-1")
+   Suspected (not confirmed): the same bounds-hardening series in September (714b1d5, 80d762b, d937f3b, 2a9229b) tightened checks beyond what C does.
+
+3. `tests/conformance/tests/ietf_vectors.rs`: all 24 fail only because `tests/vectors/ietf` was not fetched in the gate tree (run `tools/fetch_ietf_vectors`). These are not yet known to be regressions.
+
+Impact: blocks the 0.13.0 release. Published 0.12.18 predates these commits.
+
+Evidence fingerprint: `manual:v1:trunk-red-rust-decode-rejects-oversized-frame-s-81b47623bbbc343f`
+
+
+## Fix
+
+<unfixed — raised only>
+
+## Notes
