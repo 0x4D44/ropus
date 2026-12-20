@@ -1,26 +1,25 @@
 # ROP-BUG-NMI-00028 — OpusMSDecoder decode/decode24 validate with len but decode the whole slice past len
 
-- **State:** Fixed
+- **State:** Closed
 - **Priority:** Could
 - **Severity:** Low
 - **Area:** opus/multistream
 - **Raised:** 2026-12-20T12:57:49Z
 - **Discovery source:** Agent
-- **Owner:** deltic:manual
-- **Owner role:** verify
-- **Owner run:** verify-20261220T210238Z-a706acfa
-- **Owner host:** NMI
-- **Owner branch:** task/bug-ROP-BUG-NMI-00028-run-verify-20261220T210238Z-a706acfa
-- **Owner base:** b2f4577f5c11545e4f843e1e49397d8731bc9a8a
-- **Owner fingerprint:** sha256:7d6d0f6708d58520ca9f7176356b223e8de9e845f0fcca54ea892039dba2f6b4
-- **Owner since:** 2026-12-20T21:02:38Z
-- **Owner until:** 2026-12-21T01:02:38Z
-- **Owner session:** NMI/12584cbd-6407-4f5f-99c3-ee3a40a2935c (run verify-20261220T210238Z-a706acfa)
+- **Owner:** -
+- **Owner role:** -
+- **Owner run:** -
+- **Owner host:** -
+- **Owner branch:** -
+- **Owner base:** -
+- **Owner fingerprint:** -
+- **Owner since:** -
+- **Owner until:** -
 - **Verify retry after:** -
 - **Held branch:** -
 - **Legacy fixed run:** -
 - **Attempts:** fix=0, doubt=0, indeterminate=0
-- **State history:** Open (2026-12-20T12:57:49Z, raised via `deltic bugs new --land` model=claude-opus-5-5@medium) -> Fixed (2026-12-20T14:09:11Z, deltic:auto role=fix run=fix-20261220T135613Z-0fea3c42 branch=task/bug-ROP-BUG-NMI-00028-run-fix-20261220T135613Z-0fea3c42 code=d4d7621c7b546f2f5187cff3e3bba8ce85384fd3 gate=manual)
+- **State history:** Open (2026-12-20T12:57:49Z, raised via `deltic bugs new --land` model=claude-opus-5-5@medium) -> Fixed (2026-12-20T14:09:11Z, deltic:auto role=fix run=fix-20261220T135613Z-0fea3c42 branch=task/bug-ROP-BUG-NMI-00028-run-fix-20261220T135613Z-0fea3c42 code=d4d7621c7b546f2f5187cff3e3bba8ce85384fd3 gate=manual) -> Closed (2026-12-20T21:35:06Z, deltic:manual role=verify run=verify-20261220T210238Z-a706acfa verified_fix_run=fix-20261220T135613Z-0fea3c42 verdict=close)
 
 ## Observation
 
@@ -50,5 +49,9 @@ Test: test_ms_decode_bounds_last_stream_by_len decodes a packet inside a
 24-bit), and checks len > data.len() gives OPUS_BAD_ARG.
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+### Verification summary (2026-12-20T21:35:06Z, deltic:manual run=verify-20261220T210238Z-a706acfa verified_fix_run=fix-20261220T135613Z-0fea3c42 verdict=close)
+
+Verifier note: Manual verify: Verified on trunk 6b1bcf7 (fix d4d7621). Root cause matches C opus_multistream_decoder.c (opus_decode_native gets len, not the slice tail). opus::multistream::tests::test_ms_decode_bounds_last_stream_by_len green on trunk; with both data[..len] slicing blocks removed (decode + decode24) it fails "decode must honour len: left Err(-4), right Ok(960)" (OPUS_INVALID_PACKET on stale 4000-byte buffer = original observation). Restored, green.
 
 ## Notes
