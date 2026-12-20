@@ -6,15 +6,16 @@
 - **Area:** opus/decoder
 - **Raised:** 2026-12-20T12:56:33Z
 - **Discovery source:** Agent
-- **Owner:** -
-- **Owner role:** -
-- **Owner run:** -
-- **Owner host:** -
-- **Owner branch:** -
-- **Owner base:** -
-- **Owner fingerprint:** -
-- **Owner since:** -
-- **Owner until:** -
+- **Owner:** deltic:manual
+- **Owner role:** verify
+- **Owner run:** verify-20261220T223918Z-663221ba
+- **Owner host:** NMI
+- **Owner branch:** task/bug-ROP-BUG-NMI-00023-run-verify-20261220T223918Z-663221ba
+- **Owner base:** 9ac4d7775a66a916f15c71601b10725152aa8446
+- **Owner fingerprint:** sha256:fe266063bb5867320d94e4f919e867ddbd8a6b34e4235a33284f37d428e90338
+- **Owner since:** 2026-12-20T22:39:18Z
+- **Owner until:** 2026-12-21T02:39:18Z
+- **Owner session:** NMI/12584cbd-6407-4f5f-99c3-ee3a40a2935c (run verify-20261220T223918Z-663221ba)
 - **Verify retry after:** -
 - **Held branch:** -
 - **Legacy fixed run:** -
