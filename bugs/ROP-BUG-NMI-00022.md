@@ -1,26 +1,25 @@
 # ROP-BUG-NMI-00022 — Public safe allocation helpers are unsound (try_box_zeroed for any T; zero-size alloc_zeroed)
 
-- **State:** Open
+- **State:** Fixed
 - **Priority:** Should
 - **Severity:** Medium
 - **Area:** allocation
 - **Raised:** 2026-12-20T12:56:11Z
 - **Discovery source:** Agent
-- **Owner:** deltic:manual
-- **Owner role:** fix
-- **Owner run:** fix-20261220T210631Z-a6ac492e
-- **Owner host:** NMI
-- **Owner branch:** task/bug-ROP-BUG-NMI-00022-run-fix-20261220T210631Z-a6ac492e
-- **Owner base:** de47d987e8522521e1fa4792b5667057b1f4c93e
+- **Owner:** -
+- **Owner role:** -
+- **Owner run:** -
+- **Owner host:** -
+- **Owner branch:** -
+- **Owner base:** -
 - **Owner fingerprint:** -
-- **Owner since:** 2026-12-20T21:06:31Z
-- **Owner until:** 2026-12-21T01:06:31Z
-- **Owner session:** NMI/12584cbd-6407-4f5f-99c3-ee3a40a2935c (run fix-20261220T210631Z-a6ac492e)
+- **Owner since:** -
+- **Owner until:** -
 - **Verify retry after:** -
 - **Held branch:** -
 - **Legacy fixed run:** -
 - **Attempts:** fix=0, doubt=0, indeterminate=0
-- **State history:** Open (2026-12-20T12:56:11Z, raised via `deltic bugs new --land` model=claude-opus-5-5@medium)
+- **State history:** Open (2026-12-20T12:56:11Z, raised via `deltic bugs new --land` model=claude-opus-5-5@medium) -> Fixed (2026-12-20T21:34:14Z, deltic:auto role=fix run=fix-20261220T210631Z-a6ac492e branch=task/bug-ROP-BUG-NMI-00022-run-fix-20261220T210631Z-a6ac492e code=8caf1b53c6f816505d11935f8b524e096a6e36f6 gate=manual)
 
 ## Observation
 
@@ -36,6 +35,18 @@ Evidence fingerprint: `manual:v1:public-safe-allocation-helpers-are-unsound-try-
 
 ## Fix
 
-<unfixed — raised only>
+
+try_box_zeroed was a safe pub fn that could build a Box holding an
+invalid value (e.g. a null &u8). It is now pub(crate) unsafe fn with a
+# Safety contract; its one caller (TonalityAnalysisState) states why
+zero is valid. try_alloc_zeroed_layout and try_box no longer call
+alloc_zeroed with a zero-size layout (UB): they return a dangling,
+aligned pointer and Box::new respectively. try_alloc_zeroed* stay safe:
+returning a raw pointer cannot cause UB, and capi uses them.
+
+Test: allocation::tests::zero_size_layouts_do_not_allocate and the
+compile_fail doctest in ropus/src/allocation.rs.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 
 ## Notes
