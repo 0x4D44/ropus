@@ -1870,9 +1870,6 @@ fn test_decode24_plc_drift_report_tracks_diff_at_prefix_boundary() {
 }
 
 #[test]
-#[ignore = "full-frame exact decode24 PLC parity is still explicit debt; \
-            test_24bit_decode_plc_has_bounded_recovery_drift actively gates \
-            sample count, exact prefix, and bounded post-prefix drift"]
 fn test_24bit_decode_plc_matches_c_reference() {
     // opus_demo invokes `opus_decode24(dec, NULL, 0, ...)` on every lost
     // packet; the PLC code path was previously uncovered. Drive one
