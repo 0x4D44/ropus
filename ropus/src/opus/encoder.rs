@@ -2426,7 +2426,7 @@ impl OpusEncoder {
                 frame_size,
                 data,
                 max_data_bytes,
-                max_data_bytes,
+                out_data_bytes,
                 lsb_depth,
                 mode,
                 bitrate_bps,
@@ -2528,7 +2528,8 @@ impl OpusEncoder {
         }
 
         // C: repacketize_len = use_vbr ? out_data_bytes : IMIN(cbr_bytes, out_data_bytes)
-        // For CBR, max_data_bytes is already clamped to cbr_bytes by the caller.
+        // `orig_max_data_bytes` is the caller's raw out_data_bytes (not clamped
+        // to 1276*6); for CBR, max_data_bytes is already clamped to cbr_bytes.
         let repacketize_len = if self.use_vbr != 0 || self.user_bitrate_bps == OPUS_BITRATE_MAX {
             orig_max_data_bytes
         } else {
