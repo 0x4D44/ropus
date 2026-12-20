@@ -1,26 +1,25 @@
 # ROP-BUG-NMI-00020 — CELT decoder returns Ok when tell > 8*len and ignores the range decoder error flag
 
-- **State:** Open
+- **State:** Fixed
 - **Priority:** Could
 - **Severity:** Low
 - **Area:** celt/decoder
 - **Raised:** 2026-12-20T12:55:44Z
 - **Discovery source:** Agent
-- **Owner:** deltic:manual
-- **Owner role:** fix
-- **Owner run:** fix-20261220T140219Z-e86ac580
-- **Owner host:** NMI
-- **Owner branch:** task/bug-ROP-BUG-NMI-00020-run-fix-20261220T140219Z-e86ac580
-- **Owner base:** 1e96a8998ebbafa22cedd4192fa4c7f2acd411b3
+- **Owner:** -
+- **Owner role:** -
+- **Owner run:** -
+- **Owner host:** -
+- **Owner branch:** -
+- **Owner base:** -
 - **Owner fingerprint:** -
-- **Owner since:** 2026-12-20T14:02:19Z
-- **Owner until:** 2026-12-20T18:02:19Z
-- **Owner session:** NMI/12584cbd-6407-4f5f-99c3-ee3a40a2935c (run fix-20261220T140219Z-e86ac580)
+- **Owner since:** -
+- **Owner until:** -
 - **Verify retry after:** -
 - **Held branch:** -
 - **Legacy fixed run:** -
 - **Attempts:** fix=0, doubt=0, indeterminate=0
-- **State history:** Open (2026-12-20T12:55:44Z, raised via `deltic bugs new --land` model=claude-opus-5-5@medium)
+- **State history:** Open (2026-12-20T12:55:44Z, raised via `deltic bugs new --land` model=claude-opus-5-5@medium) -> Fixed (2026-12-20T15:24:42Z, deltic:auto role=fix run=fix-20261220T140219Z-e86ac580 branch=task/bug-ROP-BUG-NMI-00020-run-fix-20261220T140219Z-e86ac580 code=8805da2c26b6043cf04124b6c4e361dacbb9d9b1 gate=manual)
 
 ## Observation
 
@@ -35,6 +34,21 @@ Evidence fingerprint: `manual:v1:celt-decoder-returns-ok-when-tell-8-len-and-ign
 
 ## Fix
 
-<unfixed — raised only>
+
+Cause: the end of decode_with_ec set self.error when tell > 8*len and
+returned Ok, and never read the range decoder's error flag. C
+(celt_decoder.c) returns OPUS_INTERNAL_ERROR when ec_tell > 8*len, then
+sets st->error from ec_get_error.
+
+Fix: return Err(-3) (OPUS_INTERNAL_ERROR) on overrun and set the sticky
+error from dec.error(), in C's order.
+
+Regression test: decode_sets_sticky_error_from_range_decoder_error decodes
+a random 32-byte CELT packet whose raw-bit codeword sets the range decoder
+error and checks get_and_clear_error() == 1 (was 0 before the fix). The
+overrun branch has no driving test (reachability unconfirmed).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Deltic-Lane-Tip: ccb58f33ba531b8833f98d760402a40cdb25c342
 
 ## Notes
