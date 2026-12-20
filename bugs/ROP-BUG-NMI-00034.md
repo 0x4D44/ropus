@@ -1,26 +1,25 @@
 # ROP-BUG-NMI-00034 — DRED activity_mem back-patch after SILK runs only when DRED is on; C always stamps it
 
-- **State:** Open
+- **State:** Fixed
 - **Priority:** Could
 - **Severity:** Low
 - **Area:** opus/encoder
 - **Raised:** 2026-12-20T14:01:20Z
 - **Discovery source:** Agent
-- **Owner:** deltic:manual
-- **Owner role:** fix
-- **Owner run:** fix-20261220T210416Z-1413c0c5
-- **Owner host:** NMI
-- **Owner branch:** task/bug-ROP-BUG-NMI-00034-run-fix-20261220T210416Z-1413c0c5
-- **Owner base:** d5be0022465be43fb5dd88f181b7b597e3f01304
+- **Owner:** -
+- **Owner role:** -
+- **Owner run:** -
+- **Owner host:** -
+- **Owner branch:** -
+- **Owner base:** -
 - **Owner fingerprint:** -
-- **Owner since:** 2026-12-20T21:04:16Z
-- **Owner until:** 2026-12-21T01:04:16Z
-- **Owner session:** NMI/12584cbd-6407-4f5f-99c3-ee3a40a2935c (run fix-20261220T210416Z-1413c0c5)
+- **Owner since:** -
+- **Owner until:** -
 - **Verify retry after:** -
 - **Held branch:** -
 - **Legacy fixed run:** -
 - **Attempts:** fix=0, doubt=0, indeterminate=0
-- **State history:** Open (2026-12-20T14:01:20Z, raised via `deltic bugs new --land` model=claude-opus-5-5@medium)
+- **State history:** Open (2026-12-20T14:01:20Z, raised via `deltic bugs new --land` model=claude-opus-5-5@medium) -> Fixed (2026-12-20T21:51:25Z, deltic:auto role=fix run=fix-20261220T210416Z-1413c0c5 branch=task/bug-ROP-BUG-NMI-00034-run-fix-20261220T210416Z-1413c0c5 code=e3f2d748e21b3b3ea9cffe0a498bf365f9316b3e gate=manual)
 
 ## Observation
 
@@ -35,6 +34,18 @@ Evidence fingerprint: `manual:v1:dred-activity-mem-back-patch-after-silk-runs-on
 
 ## Fix
 
-<unfixed — raised only>
+
+C opus_encoder.c:2235-2240 writes the resolved SILK activity into
+activity_mem whenever ENABLE_DRED is compiled, with no runtime check.
+Rust only did so when DRED was enabled and loaded, so enabling DRED
+mid-stream after a SILK speech frame shifted zeros instead of ones into
+the DRED voice-activity window and changed which DRED chunks were sent.
+Stamp unconditionally, as C.
+
+Test: ropus opus::encoder::tests::
+test_silk_activity_back_patch_stamps_activity_mem_without_dred (8 kHz
+SILK, DRED off: activity_mem[0..8] must hold SILK's VAD flag).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 
 ## Notes
