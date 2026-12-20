@@ -1,26 +1,25 @@
 # ROP-BUG-NMI-00004 — DNN resets keep LPCNet/PitchDNN analysis state that C zeroes (DRED encoder reset, LPCNet PLC reset)
 
-- **State:** Fixed
+- **State:** Closed
 - **Priority:** Should
 - **Severity:** Medium
 - **Area:** dnn
 - **Raised:** 2026-12-20T12:50:45Z
 - **Discovery source:** Agent
-- **Owner:** deltic:manual
-- **Owner role:** verify
-- **Owner run:** verify-20261220T205909Z-1d2aca66
-- **Owner host:** NMI
-- **Owner branch:** task/bug-ROP-BUG-NMI-00004-run-verify-20261220T205909Z-1d2aca66
-- **Owner base:** cbdfd58ba5011468bd7722b905a2d84bf443564d
-- **Owner fingerprint:** sha256:d73dae30efda40517bbea43e893dfc4f37a740ca4e67f6a6837217b8b43ffc85
-- **Owner since:** 2026-12-20T20:59:09Z
-- **Owner until:** 2026-12-21T00:59:09Z
-- **Owner session:** NMI/12584cbd-6407-4f5f-99c3-ee3a40a2935c (run verify-20261220T205909Z-1d2aca66)
+- **Owner:** -
+- **Owner role:** -
+- **Owner run:** -
+- **Owner host:** -
+- **Owner branch:** -
+- **Owner base:** -
+- **Owner fingerprint:** -
+- **Owner since:** -
+- **Owner until:** -
 - **Verify retry after:** -
 - **Held branch:** -
 - **Legacy fixed run:** -
 - **Attempts:** fix=0, doubt=0, indeterminate=0
-- **State history:** Open (2026-12-20T12:50:45Z, raised via `deltic bugs new --land` model=claude-opus-5-5@medium) -> Fixed (2026-12-20T14:16:59Z, deltic:auto role=fix run=fix-20261220T135615Z-e78d10c2 branch=task/bug-ROP-BUG-NMI-00004-run-fix-20261220T135615Z-e78d10c2 code=e54c127eb2f404477eb0a96b2604c2b71525de39 gate=manual)
+- **State history:** Open (2026-12-20T12:50:45Z, raised via `deltic bugs new --land` model=claude-opus-5-5@medium) -> Fixed (2026-12-20T14:16:59Z, deltic:auto role=fix run=fix-20261220T135615Z-e78d10c2 branch=task/bug-ROP-BUG-NMI-00004-run-fix-20261220T135615Z-e78d10c2 code=e54c127eb2f404477eb0a96b2604c2b71525de39 gate=manual) -> Closed (2026-12-20T21:34:34Z, deltic:manual role=verify run=verify-20261220T205909Z-1d2aca66 verified_fix_run=fix-20261220T135615Z-e78d10c2 verdict=close)
 
 ## Observation
 
@@ -66,5 +65,9 @@ dnn::lpcnet::tests::test_plc_reset_clears_pitchdnn_memories_and_keeps_model
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Deltic-Lane-Tip: d749ffd14575c389ca81ce964f3009c8717c6781
+
+### Verification summary (2026-12-20T21:34:34Z, deltic:manual run=verify-20261220T205909Z-1d2aca66 verified_fix_run=fix-20261220T135615Z-e78d10c2 verdict=close)
+
+Verifier note: Manual verify: Verified on trunk 1361803 (fix e54c127) vs C dred_encoder_reset/lpcnet_plc_reset -> lpcnet_encoder_init -> pitchdnn_init (OPUS_CLEAR). Mutant: removed self.lpcnet_enc_state.reset() in DREDEnc::reset and restored old take/new/put in LPCNetPLCState::reset -> dnn::dred::tests::reset_encoder_matches_fresh_encoder FAILED (assert_eq features, idx18 0.88843584 vs 0.8885162; weights blob present, not skipped) and dnn::lpcnet::tests::test_plc_reset_clears_pitchdnn_memories_and_keeps_model FAILED "gru_state not cleared". Restored: both green. Residual (known, documented by fixer): DREDEnc::load_model still calls reset(), C does not.
 
 ## Notes
