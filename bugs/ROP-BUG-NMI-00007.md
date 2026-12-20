@@ -1,26 +1,25 @@
 # ROP-BUG-NMI-00007 — DRED parse with negative max_dred_samples decodes all latents where C decodes none
 
-- **State:** Open
+- **State:** Fixed
 - **Priority:** Could
 - **Severity:** Low
 - **Area:** dnn/dred
 - **Raised:** 2026-12-20T12:51:20Z
 - **Discovery source:** Agent
-- **Owner:** deltic:manual
-- **Owner role:** fix
-- **Owner run:** fix-20261220T135725Z-996c5814
-- **Owner host:** NMI
-- **Owner branch:** task/bug-ROP-BUG-NMI-00007-run-fix-20261220T135725Z-996c5814
-- **Owner base:** de44d2870fd8d5229f5f8a079d70610a0e92df8b
+- **Owner:** -
+- **Owner role:** -
+- **Owner run:** -
+- **Owner host:** -
+- **Owner branch:** -
+- **Owner base:** -
 - **Owner fingerprint:** -
-- **Owner since:** 2026-12-20T13:57:25Z
-- **Owner until:** 2026-12-20T17:57:25Z
-- **Owner session:** NMI/12584cbd-6407-4f5f-99c3-ee3a40a2935c (run fix-20261220T135725Z-996c5814)
+- **Owner since:** -
+- **Owner until:** -
 - **Verify retry after:** -
 - **Held branch:** -
 - **Legacy fixed run:** -
 - **Attempts:** fix=0, doubt=0, indeterminate=0
-- **State history:** Open (2026-12-20T12:51:20Z, raised via `deltic bugs new --land` model=claude-opus-5-5@medium)
+- **State history:** Open (2026-12-20T12:51:20Z, raised via `deltic bugs new --land` model=claude-opus-5-5@medium) -> Fixed (2026-12-20T14:16:42Z, deltic:auto role=fix run=fix-20261220T135725Z-996c5814 branch=task/bug-ROP-BUG-NMI-00007-run-fix-20261220T135725Z-996c5814 code=471f7ce97353f20c4aebde86f5670e4d88d58eec gate=manual)
 
 ## Observation
 
@@ -35,7 +34,22 @@ Evidence fingerprint: `manual:v1:dred-parse-with-negative-max-dred-samples-decod
 
 ## Fix
 
-<unfixed — raised only>
+
+Cause: OpusDred::ec_decode cast (min_feature_frames + 1) / 2 to usize, so a
+negative bound (OpusDREDDecoder::parse with max_dred_samples < 0) became
+usize::MAX and every latent was decoded; C's signed IMIN bound decodes none.
+parse also computed 100 * max_dred_samples in i32, which wraps for huge
+values and turns a large bound negative.
+
+Fix: compute the loop bound in i32 with saturating_add, as C does, and
+compute the parse offset in i64 before clamping to 2*DRED_NUM_REDUNDANCY_FRAMES.
+Negative max_dred_samples is still accepted, matching C.
+
+Tests: dnn::dred::tests::ec_decode_negative_min_feature_frames_decodes_no_latents
+and opus::dred::tests::parse_bounds_latents_by_max_dred_samples (both failed
+before: 26 latents decoded where 0 expected).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 
 ## Notes
 
