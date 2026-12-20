@@ -1,26 +1,25 @@
 # ROP-BUG-NMI-00032 — silk_nlsf_encode returns survivor 0's RD value instead of the minimum, unlike C
 
-- **State:** Open
+- **State:** Fixed
 - **Priority:** Could
 - **Severity:** Low
 - **Area:** silk/encoder
 - **Raised:** 2026-12-20T13:59:06Z
 - **Discovery source:** Agent
-- **Owner:** deltic:manual
-- **Owner role:** fix
-- **Owner run:** fix-20261220T205903Z-372557e3
-- **Owner host:** NMI
-- **Owner branch:** task/bug-ROP-BUG-NMI-00032-run-fix-20261220T205903Z-372557e3
-- **Owner base:** cbdfd58ba5011468bd7722b905a2d84bf443564d
+- **Owner:** -
+- **Owner role:** -
+- **Owner run:** -
+- **Owner host:** -
+- **Owner branch:** -
+- **Owner base:** -
 - **Owner fingerprint:** -
-- **Owner since:** 2026-12-20T20:59:03Z
-- **Owner until:** 2026-12-21T00:59:03Z
-- **Owner session:** NMI/12584cbd-6407-4f5f-99c3-ee3a40a2935c (run fix-20261220T205903Z-372557e3)
+- **Owner since:** -
+- **Owner until:** -
 - **Verify retry after:** -
 - **Held branch:** -
 - **Legacy fixed run:** -
 - **Attempts:** fix=0, doubt=0, indeterminate=0
-- **State history:** Open (2026-12-20T13:59:06Z, raised via `deltic bugs new --land` model=claude-opus-5-5@medium)
+- **State history:** Open (2026-12-20T13:59:06Z, raised via `deltic bugs new --land` model=claude-opus-5-5@medium) -> Fixed (2026-12-20T21:51:14Z, deltic:auto role=fix run=fix-20261220T205903Z-372557e3 branch=task/bug-ROP-BUG-NMI-00032-run-fix-20261220T205903Z-372557e3 code=bb6f7dcbda7953c81cf79a14a1fdacccac2af790 gate=manual)
 
 ## Observation
 
@@ -36,6 +35,16 @@ Evidence fingerprint: `manual:v1:silk-nlsf-encode-returns-survivor-0-s-rd-value-
 
 ## Fix
 
-<unfixed — raised only>
+
+C NLSF_encode.c sorts RD_Q25 in place and returns RD_Q25[0], the minimum.
+Rust sorted a copy and returned survivor 0's unsorted RD. Sort in place.
+The bitstream was unaffected (best_index was right; the caller ignores
+the return value).
+
+Test: harness/tests/parity_fix_differential.rs
+nlsf_encode_returns_min_rd_like_c compares indices, quantised NLSFs and
+the return value with C silk_NLSF_encode over 2000 random inputs.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 
 ## Notes
