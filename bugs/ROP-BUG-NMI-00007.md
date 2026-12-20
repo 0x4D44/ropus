@@ -6,15 +6,16 @@
 - **Area:** dnn/dred
 - **Raised:** 2026-12-20T12:51:20Z
 - **Discovery source:** Agent
-- **Owner:** -
-- **Owner role:** -
-- **Owner run:** -
-- **Owner host:** -
-- **Owner branch:** -
-- **Owner base:** -
-- **Owner fingerprint:** -
-- **Owner since:** -
-- **Owner until:** -
+- **Owner:** deltic:manual
+- **Owner role:** verify
+- **Owner run:** verify-20261220T211526Z-60bc68f7
+- **Owner host:** NMI
+- **Owner branch:** task/bug-ROP-BUG-NMI-00007-run-verify-20261220T211526Z-60bc68f7
+- **Owner base:** 08f2544a571466d50b170e837ffbc2b3d7020109
+- **Owner fingerprint:** sha256:070100c1d053ea98e6af75c2d84985e944afbc4770e443e9f7402d1e86bc7cb3
+- **Owner since:** 2026-12-20T21:15:26Z
+- **Owner until:** 2026-12-21T01:15:26Z
+- **Owner session:** NMI/12584cbd-6407-4f5f-99c3-ee3a40a2935c (run verify-20261220T211526Z-60bc68f7)
 - **Verify retry after:** -
 - **Held branch:** -
 - **Legacy fixed run:** -
