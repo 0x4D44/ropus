@@ -117,3 +117,70 @@ fn burg_cepstral_analysis_white_noise_bit_exact() {
     }
     run_diff("white_noise", &x);
 }
+
+// ROP-BUG-NMI-00035: C `dnn/burg.c` uses float constants (`1e-5f`, `1e-9f`)
+// and float-rounded products for the correlation-row updates, and
+// `freq.c` does the Eburg scale in double. Randomised amplitudes expose
+// last-bit differences the two fixtures above can miss.
+
+unsafe extern "C" {
+    fn silk_burg_analysis(
+        a: *mut f32,
+        x: *const f32,
+        min_inv_gain: f32,
+        subfr_length: i32,
+        nb_subfr: i32,
+        d: i32,
+    ) -> f32;
+}
+
+struct Lcg(u32);
+impl Lcg {
+    fn unit(&mut self) -> f32 {
+        self.0 = self.0.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+        (self.0 >> 8) as f32 / (1u32 << 24) as f32 - 0.5
+    }
+}
+
+#[test]
+fn silk_burg_analysis_random_bit_exact() {
+    let mut rng = Lcg(0x0B0B_1234);
+    let len = FRAME_SIZE / 2 - 1;
+    for case in 0..200 {
+        let amp = [1e-4f32, 0.01, 0.5, 1.0, 30.0][case % 5];
+        let x: Vec<f32> = (0..len)
+            .map(|i| amp * (rng.unit() + 0.7 * (i as f32 * 0.31).sin()))
+            .collect();
+        let (mut ra, mut ca) = ([0f32; 16], [0f32; 16]);
+        let rg = ropus::dnn::lpcnet::silk_burg_analysis(&mut ra, &x, 1e-3, len, 1, 16);
+        let cg =
+            unsafe { silk_burg_analysis(ca.as_mut_ptr(), x.as_ptr(), 1e-3, len as i32, 1, 16) };
+        assert_eq!(
+            rg.to_bits(),
+            cg.to_bits(),
+            "case {case}: residual energy differs (rust={rg:?}, c={cg:?})"
+        );
+        for k in 0..16 {
+            assert_eq!(
+                ra[k].to_bits(),
+                ca[k].to_bits(),
+                "case {case}: A[{k}] differs (rust={:?}, c={:?})",
+                ra[k],
+                ca[k]
+            );
+        }
+    }
+}
+
+#[test]
+fn burg_cepstral_analysis_random_bit_exact() {
+    let mut rng = Lcg(0x5EED_0035);
+    for case in 0..200 {
+        let amp = [1e-3f32, 0.1, 1.0, 100.0, 3000.0][case % 5];
+        let mut x = [0.0f32; FRAME_SIZE];
+        for (i, s) in x.iter_mut().enumerate() {
+            *s = amp * (rng.unit() + 0.5 * (i as f32 * 0.17).sin());
+        }
+        run_diff(&format!("random case {case}"), &x);
+    }
+}

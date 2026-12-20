@@ -59,7 +59,8 @@ const FEC_ADD_BAD_ARG: i32 = -1;
 const FEC_ADD_BUFFER_TOO_SMALL: i32 = -2;
 
 const SILK_MAX_ORDER_LPC: usize = 16;
-const FIND_LPC_COND_FAC: f64 = 1e-5;
+// C burg.c: `1e-5f`, a float constant promoted to double where used.
+const FIND_LPC_COND_FAC: f64 = 1e-5_f32 as f64;
 
 // ===========================================================================
 // KISS99 PRNG (matches kiss99.c)
@@ -696,7 +697,9 @@ fn compute_band_energy_inverse(band_e: &mut [f32; NB_BANDS], x: &[Cpx]) {
         for j in 0..band_size {
             let bin = EBAND5MS[i] * WINDOW_SIZE_5MS + j;
             let tmp = x[bin].r * x[bin].r + x[bin].i * x[bin].i;
-            let tmp = 1.0 / (tmp + 1e-9);
+            // C freq.c:68: `1.f/(tmp + 1e-9)` — 1e-9 is a double literal, so
+            // the add and divide run in double; narrow on store.
+            let tmp = (1.0 / (tmp as f64 + 1e-9)) as f32;
             let frac = j as f32 / band_size as f32;
             sum[i] += (1.0 - frac) * tmp;
             sum[i + 1] += frac * tmp;
@@ -897,7 +900,7 @@ pub fn silk_burg_analysis(
     c_last[..d].copy_from_slice(&c_first[..d]);
     let mut caf = [0.0f64; SILK_MAX_ORDER_LPC + 1];
     let mut cab = [0.0f64; SILK_MAX_ORDER_LPC + 1];
-    caf[0] = c0_full + FIND_LPC_COND_FAC * c0_full + 1e-9;
+    caf[0] = c0_full + FIND_LPC_COND_FAC * c0_full + 1e-9_f32 as f64;
     cab[0] = caf[0];
     let mut inv_gain = 1.0f64;
     let mut reached_max = false;
@@ -907,9 +910,10 @@ pub fn silk_burg_analysis(
             let xp = s * subfr_length;
             let (mut tmp1, mut tmp2) = (x[xp + n] as f64, x[xp + subfr_length - n - 1] as f64);
             for k in 0..n {
-                c_first[k] -= x[xp + n] as f64 * x[xp + n - k - 1] as f64;
-                c_last[k] -=
-                    x[xp + subfr_length - n - 1] as f64 * x[xp + subfr_length - n + k] as f64;
+                // C burg.c:142-143: float * float, rounded in float, then
+                // subtracted in double.
+                c_first[k] -= (x[xp + n] * x[xp + n - k - 1]) as f64;
+                c_last[k] -= (x[xp + subfr_length - n - 1] * x[xp + subfr_length - n + k]) as f64;
                 let atmp = af[k];
                 tmp1 += x[xp + n - k - 1] as f64 * atmp;
                 tmp2 += x[xp + subfr_length - n + k] as f64 * atmp;
@@ -1010,8 +1014,10 @@ fn compute_burg_cepstrum(pcm: &[f32], cepstrum: &mut [f32], len: usize, order: u
     let mut eburg = [0.0f32; NB_BANDS];
     compute_band_energy_inverse(&mut eburg, &lpc_spec);
     let ws3 = (WINDOW_SIZE as f32) * (WINDOW_SIZE as f32) * (WINDOW_SIZE as f32);
+    // Match reference/dnn/freq.c:172 — `.45*g*(1.f/...)` is a double expression.
+    let eburg_scale = 0.45_f64 * g as f64 * (1.0 / ws3) as f64;
     for i in 0..NB_BANDS {
-        eburg[i] *= 0.45 * g * (1.0 / ws3);
+        eburg[i] = (eburg[i] as f64 * eburg_scale) as f32;
     }
     let mut ly = [0.0f32; NB_BANDS];
     let (mut log_max, mut follow) = (-2.0f32, -2.0f32);
