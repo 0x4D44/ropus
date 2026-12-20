@@ -1,26 +1,25 @@
 # ROP-BUG-NMI-00020 — CELT decoder returns Ok when tell > 8*len and ignores the range decoder error flag
 
-- **State:** Fixed
+- **State:** Closed
 - **Priority:** Could
 - **Severity:** Low
 - **Area:** celt/decoder
 - **Raised:** 2026-12-20T12:55:44Z
 - **Discovery source:** Agent
-- **Owner:** deltic:manual
-- **Owner role:** verify
-- **Owner run:** verify-20261220T211322Z-8840c968
-- **Owner host:** NMI
-- **Owner branch:** task/bug-ROP-BUG-NMI-00020-run-verify-20261220T211322Z-8840c968
-- **Owner base:** 5dd4684d48b92b076c469adf0e5c4cb01c3415b0
-- **Owner fingerprint:** sha256:557bcaefbf3448844e84ff4783b1b26503c3458e99300270267b9fab876ca841
-- **Owner since:** 2026-12-20T21:13:22Z
-- **Owner until:** 2026-12-21T01:13:22Z
-- **Owner session:** NMI/12584cbd-6407-4f5f-99c3-ee3a40a2935c (run verify-20261220T211322Z-8840c968)
+- **Owner:** -
+- **Owner role:** -
+- **Owner run:** -
+- **Owner host:** -
+- **Owner branch:** -
+- **Owner base:** -
+- **Owner fingerprint:** -
+- **Owner since:** -
+- **Owner until:** -
 - **Verify retry after:** -
 - **Held branch:** -
 - **Legacy fixed run:** -
 - **Attempts:** fix=0, doubt=0, indeterminate=0
-- **State history:** Open (2026-12-20T12:55:44Z, raised via `deltic bugs new --land` model=claude-opus-5-5@medium) -> Fixed (2026-12-20T15:24:42Z, deltic:auto role=fix run=fix-20261220T140219Z-e86ac580 branch=task/bug-ROP-BUG-NMI-00020-run-fix-20261220T140219Z-e86ac580 code=8805da2c26b6043cf04124b6c4e361dacbb9d9b1 gate=manual)
+- **State history:** Open (2026-12-20T12:55:44Z, raised via `deltic bugs new --land` model=claude-opus-5-5@medium) -> Fixed (2026-12-20T15:24:42Z, deltic:auto role=fix run=fix-20261220T140219Z-e86ac580 branch=task/bug-ROP-BUG-NMI-00020-run-fix-20261220T140219Z-e86ac580 code=8805da2c26b6043cf04124b6c4e361dacbb9d9b1 gate=manual) -> Closed (2026-12-20T21:38:47Z, deltic:manual role=verify run=verify-20261220T211322Z-8840c968 verified_fix_run=fix-20261220T140219Z-e86ac580 verdict=close)
 
 ## Observation
 
@@ -51,5 +50,9 @@ overrun branch has no driving test (reachability unconfirmed).
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Deltic-Lane-Tip: ccb58f33ba531b8833f98d760402a40cdb25c342
+
+### Verification summary (2026-12-20T21:38:47Z, deltic:manual run=verify-20261220T211322Z-8840c968 verified_fix_run=fix-20261220T140219Z-e86ac580 verdict=close)
+
+Verifier note: Manual verify: Verified on trunk 9597bac (fix 8805da2). celt::decoder::tests::decode_sets_sticky_error_from_range_decoder_error green. Reverted the end-of-decode hunk (tell>8*len sets error, no Err, no dec.error()) locally: test selected and fails at decoder.rs:2314 'range decoder error not reported' left 0 right 1; restored -> green. Code matches C celt_decoder.c:1604-1611 order. Residual (as the fixer noted): the tell>8*len -> Err(-3) branch has no driving test.
 
 ## Notes
