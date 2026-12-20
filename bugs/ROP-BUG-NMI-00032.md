@@ -1,26 +1,25 @@
 # ROP-BUG-NMI-00032 — silk_nlsf_encode returns survivor 0's RD value instead of the minimum, unlike C
 
-- **State:** Fixed
+- **State:** Closed
 - **Priority:** Could
 - **Severity:** Low
 - **Area:** silk/encoder
 - **Raised:** 2026-12-20T13:59:06Z
 - **Discovery source:** Agent
-- **Owner:** deltic:manual
-- **Owner role:** verify
-- **Owner run:** verify-20261220T223630Z-cb10df96
-- **Owner host:** NMI
-- **Owner branch:** task/bug-ROP-BUG-NMI-00032-run-verify-20261220T223630Z-cb10df96
-- **Owner base:** 310dee1bb2d25c6832bd7f8c384ceed33e7a4312
-- **Owner fingerprint:** sha256:06f9ce9c190f6b9b37673fd70325d73939f49928dc84a6f7b584db1c9ef0494b
-- **Owner since:** 2026-12-20T22:36:30Z
-- **Owner until:** 2026-12-21T02:36:30Z
-- **Owner session:** NMI/12584cbd-6407-4f5f-99c3-ee3a40a2935c (run verify-20261220T223630Z-cb10df96)
+- **Owner:** -
+- **Owner role:** -
+- **Owner run:** -
+- **Owner host:** -
+- **Owner branch:** -
+- **Owner base:** -
+- **Owner fingerprint:** -
+- **Owner since:** -
+- **Owner until:** -
 - **Verify retry after:** -
 - **Held branch:** -
 - **Legacy fixed run:** -
 - **Attempts:** fix=0, doubt=0, indeterminate=0
-- **State history:** Open (2026-12-20T13:59:06Z, raised via `deltic bugs new --land` model=claude-opus-5-5@medium) -> Fixed (2026-12-20T21:51:14Z, deltic:auto role=fix run=fix-20261220T205903Z-372557e3 branch=task/bug-ROP-BUG-NMI-00032-run-fix-20261220T205903Z-372557e3 code=bb6f7dcbda7953c81cf79a14a1fdacccac2af790 gate=manual)
+- **State history:** Open (2026-12-20T13:59:06Z, raised via `deltic bugs new --land` model=claude-opus-5-5@medium) -> Fixed (2026-12-20T21:51:14Z, deltic:auto role=fix run=fix-20261220T205903Z-372557e3 branch=task/bug-ROP-BUG-NMI-00032-run-fix-20261220T205903Z-372557e3 code=bb6f7dcbda7953c81cf79a14a1fdacccac2af790 gate=manual) -> Closed (2026-12-20T22:44:04Z, deltic:manual role=verify run=verify-20261220T223630Z-cb10df96 verified_fix_run=fix-20261220T205903Z-372557e3 verdict=close)
 
 ## Observation
 
@@ -47,5 +46,9 @@ nlsf_encode_returns_min_rd_like_c compares indices, quantised NLSFs and
 the return value with C silk_NLSF_encode over 2000 random inputs.
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+### Verification summary (2026-12-20T22:44:04Z, deltic:manual run=verify-20261220T223630Z-cb10df96 verified_fix_run=fix-20261220T205903Z-372557e3 verdict=close)
+
+Verifier note: Manual verify: Two-eyes verify on trunk 88c3cca: silk_nlsf_encode sorts rd_q25 in place and returns rd_q25[0], as C NLSF_encode.c:113-121. Mutant: reverted bb6f7dcb encoder.rs hunk -> harness parity_fix_differential nlsf_encode_returns_min_rd_like_c FAILED case 0 (Rust 18475956, C 17569141); restored -> 1 passed.
 
 ## Notes
