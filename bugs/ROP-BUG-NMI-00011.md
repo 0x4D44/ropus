@@ -6,15 +6,16 @@
 - **Area:** celt/math_ops
 - **Raised:** 2026-12-20T12:53:42Z
 - **Discovery source:** Agent
-- **Owner:** -
-- **Owner role:** -
-- **Owner run:** -
-- **Owner host:** -
-- **Owner branch:** -
-- **Owner base:** -
-- **Owner fingerprint:** -
-- **Owner since:** -
-- **Owner until:** -
+- **Owner:** deltic:manual
+- **Owner role:** verify
+- **Owner run:** verify-20261220T210308Z-0c560a23
+- **Owner host:** NMI
+- **Owner branch:** task/bug-ROP-BUG-NMI-00011-run-verify-20261220T210308Z-0c560a23
+- **Owner base:** d5be0022465be43fb5dd88f181b7b597e3f01304
+- **Owner fingerprint:** sha256:0ca37cc92e80d4cc96c57844dcdeb81cd579fcd86a3de47ceee6f706a36f1391
+- **Owner since:** 2026-12-20T21:03:08Z
+- **Owner until:** 2026-12-21T01:03:08Z
+- **Owner session:** NMI/12584cbd-6407-4f5f-99c3-ee3a40a2935c (run verify-20261220T210308Z-0c560a23)
 - **Verify retry after:** -
 - **Held branch:** -
 - **Legacy fixed run:** -
