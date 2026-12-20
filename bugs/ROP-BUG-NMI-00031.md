@@ -1,26 +1,25 @@
 # ROP-BUG-NMI-00031 — SILK 10 ms pitch stage 3 checks lag limit with the 10 ms codebook; C uses the 20 ms one
 
-- **State:** Open
+- **State:** Fixed
 - **Priority:** Should
 - **Severity:** Medium
 - **Area:** silk/encoder
 - **Raised:** 2026-12-20T12:58:31Z
 - **Discovery source:** Agent
-- **Owner:** deltic:manual
-- **Owner role:** fix
-- **Owner run:** fix-20261220T135637Z-82055db3
-- **Owner host:** NMI
-- **Owner branch:** task/bug-ROP-BUG-NMI-00031-run-fix-20261220T135637Z-82055db3
-- **Owner base:** 341bd8049d5127daabe38f1c3828d4c163abf6f3
+- **Owner:** -
+- **Owner role:** -
+- **Owner run:** -
+- **Owner host:** -
+- **Owner branch:** -
+- **Owner base:** -
 - **Owner fingerprint:** -
-- **Owner since:** 2026-12-20T13:56:37Z
-- **Owner until:** 2026-12-20T17:56:37Z
-- **Owner session:** NMI/12584cbd-6407-4f5f-99c3-ee3a40a2935c (run fix-20261220T135637Z-82055db3)
+- **Owner since:** -
+- **Owner until:** -
 - **Verify retry after:** -
 - **Held branch:** -
 - **Legacy fixed run:** -
 - **Attempts:** fix=0, doubt=0, indeterminate=0
-- **State history:** Open (2026-12-20T12:58:31Z, raised via `deltic bugs new --land` model=claude-opus-5-5@medium)
+- **State history:** Open (2026-12-20T12:58:31Z, raised via `deltic bugs new --land` model=claude-opus-5-5@medium) -> Fixed (2026-12-20T14:11:54Z, deltic:auto role=fix run=fix-20261220T135637Z-82055db3 branch=task/bug-ROP-BUG-NMI-00031-run-fix-20261220T135637Z-82055db3 code=cf8dce88b2f7362897bfcdf2f54e7c723a7e428c gate=manual)
 
 ## Observation
 
@@ -35,6 +34,23 @@ Evidence fingerprint: `manual:v1:silk-10-ms-pitch-stage-3-checks-lag-limit-with-
 
 ## Fix
 
-<unfixed — raised only>
+
+Cause: silk_pitch_analysis_core stage 3 checked d + cb[0][j] <= max_lag
+with the 10 ms codebook row 0 for 10 ms frames. C
+(pitch_analysis_core_FIX.c:529) always uses silk_CB_lags_stage3[0][j]
+(the 20 ms table) there; the 10 ms table is used only for pitch_out. With
+a lag near max_lag at 12/16 kHz, Rust excluded contours C allows (and
+vice versa), so lag_index/contour_index/pitch_out diverged.
+
+Fix: use SILK_CB_LAGS_STAGE3[0][j] unconditionally in the limit check.
+
+Regression test: harness/tests/silk_pitch_differential.rs
+(pitch_10ms_near_max_lag_matches_c) calls C and Rust
+silk_pitch_analysis_core at 16 kHz, nb_subfr = 2, complexity 0-2, on
+harmonic waves gliding around period 280-292. Before the fix 108 cases
+differed (e.g. C contour 6 pitch [288, 286], Rust contour 0 [287, 287]).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Deltic-Lane-Tip: 61b5c7d83b95657a13e0a70bab54c04dc76ed0c3
 
 ## Notes
