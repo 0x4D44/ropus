@@ -1,26 +1,25 @@
 # ROP-BUG-NMI-00029 — Multistream and projection encode/decode panic on undersized PCM slices
 
-- **State:** Open
+- **State:** Fixed
 - **Priority:** Should
 - **Severity:** Low
 - **Area:** opus/multistream
 - **Raised:** 2026-12-20T12:58:01Z
 - **Discovery source:** Agent
-- **Owner:** deltic:manual
-- **Owner role:** fix
-- **Owner run:** fix-20261220T135708Z-344e1698
-- **Owner host:** NMI
-- **Owner branch:** task/bug-ROP-BUG-NMI-00029-run-fix-20261220T135708Z-344e1698
-- **Owner base:** 54a672e82a950dcb8b20a18bc26a124a52acfeba
+- **Owner:** -
+- **Owner role:** -
+- **Owner run:** -
+- **Owner host:** -
+- **Owner branch:** -
+- **Owner base:** -
 - **Owner fingerprint:** -
-- **Owner since:** 2026-12-20T13:57:08Z
-- **Owner until:** 2026-12-20T17:57:08Z
-- **Owner session:** NMI/12584cbd-6407-4f5f-99c3-ee3a40a2935c (run fix-20261220T135708Z-344e1698)
+- **Owner since:** -
+- **Owner until:** -
 - **Verify retry after:** -
 - **Held branch:** -
 - **Legacy fixed run:** -
 - **Attempts:** fix=0, doubt=0, indeterminate=0
-- **State history:** Open (2026-12-20T12:58:01Z, raised via `deltic bugs new --land` model=claude-opus-5-5@medium)
+- **State history:** Open (2026-12-20T12:58:01Z, raised via `deltic bugs new --land` model=claude-opus-5-5@medium) -> Fixed (2026-12-20T14:09:28Z, deltic:auto role=fix run=fix-20261220T135708Z-344e1698 branch=task/bug-ROP-BUG-NMI-00029-run-fix-20261220T135708Z-344e1698 code=921508a920c7649b862ed247b781089dd2865153 gate=manual)
 
 ## Observation
 
@@ -38,6 +37,23 @@ Evidence fingerprint: `manual:v1:multistream-and-projection-encode-decode-panic-
 
 ## Fix
 
-<unfixed — raised only>
+
+Cause: the multistream and projection wrappers indexed the caller's PCM
+slice for frame_size * channels samples without checking its length
+(copy_channel_in_short, surround_analysis, copy_channel_out_*,
+multiply_channel_in_short, the projection decode zeroing slice), so an
+undersized slice panicked. OpusEncoder/OpusDecoder already return errors.
+
+Fix: after frame size selection/clamping, check pcm.len() against
+frame_size * channels: MS encode and projection encode return
+OPUS_BAD_ARG, MS decode, decode24 and projection decode return
+OPUS_BUFFER_TOO_SMALL, matching the single-stream API.
+
+Test: test_ms_and_projection_short_pcm_return_errors calls each of the
+five entry points with a short slice under catch_unwind and expects the
+error code.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Deltic-Lane-Tip: 96f538a6f88bc59c6d24815d2089cfe02d2d11d3
 
 ## Notes
