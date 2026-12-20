@@ -6,15 +6,16 @@
 - **Area:** dnn/fargan
 - **Raised:** 2026-12-20T12:51:09Z
 - **Discovery source:** Agent
-- **Owner:** -
-- **Owner role:** -
-- **Owner run:** -
-- **Owner host:** -
-- **Owner branch:** -
-- **Owner base:** -
+- **Owner:** deltic:manual
+- **Owner role:** fix
+- **Owner run:** fix-20261220T135802Z-b6160f97
+- **Owner host:** NMI
+- **Owner branch:** task/bug-ROP-BUG-NMI-00006-run-fix-20261220T135802Z-b6160f97
+- **Owner base:** 02337d2e2c7586d087d6b1ad23353be99e6d3869
 - **Owner fingerprint:** -
-- **Owner since:** -
-- **Owner until:** -
+- **Owner since:** 2026-12-20T13:58:02Z
+- **Owner until:** 2026-12-20T17:58:02Z
+- **Owner session:** NMI/12584cbd-6407-4f5f-99c3-ee3a40a2935c (run fix-20261220T135802Z-b6160f97)
 - **Verify retry after:** -
 - **Held branch:** -
 - **Legacy fixed run:** -
