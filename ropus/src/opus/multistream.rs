@@ -993,6 +993,9 @@ impl OpusMSEncoder {
         if frame_size <= 0 {
             return Err(OPUS_BAD_ARG);
         }
+        if pcm.len() < frame_size as usize * self.layout.nb_channels as usize {
+            return Err(OPUS_BAD_ARG);
+        }
 
         // Smallest packet the encoder can produce
         let mut smallest_packet = self.layout.nb_streams * 2 - 1;
@@ -1670,6 +1673,9 @@ impl OpusMSDecoder {
         let fs = self.decoders[0].ms_get_sample_rate();
         // Limit frame_size to avoid excessive allocation
         frame_size = imin(frame_size, fs / 25 * 3);
+        if pcm.len() < frame_size as usize * self.layout.nb_channels as usize {
+            return Err(OPUS_BUFFER_TOO_SMALL);
+        }
 
         let mut buf = vec![0i16; 2 * frame_size as usize];
         let do_plc = data.is_none() || len == 0;
@@ -1818,6 +1824,9 @@ impl OpusMSDecoder {
         let fs = self.decoders[0].ms_get_sample_rate();
         // Limit frame_size to avoid excessive allocation
         frame_size = imin(frame_size, fs / 25 * 3);
+        if pcm.len() < frame_size as usize * self.layout.nb_channels as usize {
+            return Err(OPUS_BUFFER_TOO_SMALL);
+        }
 
         let mut buf = vec![0i16; 2 * frame_size as usize];
         let do_plc = data.is_none() || len == 0;
@@ -2288,6 +2297,9 @@ impl OpusProjectionEncoder {
         // Create a mixed PCM buffer only after applying the codec's 120 ms
         // frame limit, matching the nested multistream encoder.
         let frame_size = frame_size.min(self.ms_encoder.get_sample_rate() / 25 * 3);
+        if pcm.len() < frame_size as usize * input_channels as usize {
+            return Err(OPUS_BAD_ARG);
+        }
         let Some(n_samples) = (total_stream_channels as usize).checked_mul(frame_size as usize)
         else {
             return Err(OPUS_BAD_ARG);
@@ -2464,6 +2476,9 @@ impl OpusProjectionDecoder {
         // Decode to an intermediate buffer with stream channel layout. The
         // nested decoder clamps to 120 ms, so do that before allocation here.
         let frame_size = frame_size.min(self.ms_decoder.get_sample_rate() / 25 * 3);
+        if pcm.len() < frame_size as usize * nb_channels as usize {
+            return Err(OPUS_BUFFER_TOO_SMALL);
+        }
         let Some(n_samples) = (total_stream_channels as usize).checked_mul(frame_size as usize)
         else {
             return Err(OPUS_BAD_ARG);
@@ -2925,6 +2940,78 @@ mod tests {
         assert_eq!(
             dec.decode24(Some(short), len, &mut vec![0i32; 960], 960, false),
             Err(OPUS_BAD_ARG)
+        );
+    }
+
+    #[test]
+    fn test_ms_and_projection_short_pcm_return_errors() {
+        // ROP-BUG-NMI-00029: undersized PCM must error, not panic.
+        use std::panic::{AssertUnwindSafe, catch_unwind};
+        let mut packet = vec![0u8; 4000];
+
+        let (mut surround, _, _, _) =
+            OpusMSEncoder::new_surround(48000, 6, 1, OPUS_APPLICATION_AUDIO).unwrap();
+        let r = catch_unwind(AssertUnwindSafe(|| {
+            surround.encode(&[0i16; 100], 960, &mut packet, 4000)
+        }));
+        assert!(
+            matches!(r, Ok(Err(OPUS_BAD_ARG))),
+            "MS encode short pcm: {r:?}"
+        );
+
+        let mut enc = OpusMSEncoder::new(48000, 1, 1, 0, &[0], OPUS_APPLICATION_AUDIO).unwrap();
+        let len = enc.encode(&[0i16; 960], 960, &mut packet, 4000).unwrap();
+        let pkt = &packet[..len as usize];
+        let mut dec = OpusMSDecoder::new(48000, 1, 1, 0, &[0]).unwrap();
+        let r = catch_unwind(AssertUnwindSafe(|| {
+            dec.decode(Some(pkt), len, &mut [0i16; 10], 960, false)
+        }));
+        assert!(
+            matches!(r, Ok(Err(OPUS_BUFFER_TOO_SMALL))),
+            "MS decode short pcm: {r:?}"
+        );
+        let r = catch_unwind(AssertUnwindSafe(|| {
+            dec.decode24(Some(pkt), len, &mut [0i32; 10], 960, false)
+        }));
+        assert!(
+            matches!(r, Ok(Err(OPUS_BUFFER_TOO_SMALL))),
+            "MS decode24 short pcm: {r:?}"
+        );
+
+        let (mut penc, streams, coupled) =
+            OpusProjectionEncoder::new(48000, 4, 3, OPUS_APPLICATION_AUDIO).unwrap();
+        let demixing = penc.get_demixing_matrix();
+        let mut pdec = OpusProjectionDecoder::new(
+            48000,
+            4,
+            streams,
+            coupled,
+            &demixing,
+            penc.get_demixing_matrix_size(),
+        )
+        .unwrap();
+        let r = catch_unwind(AssertUnwindSafe(|| {
+            penc.encode(&[0i16; 100], 960, &mut packet, 4000)
+        }));
+        assert!(
+            matches!(r, Ok(Err(OPUS_BAD_ARG))),
+            "projection encode short pcm: {r:?}"
+        );
+        let plen = penc
+            .encode(&[0i16; 960 * 4], 960, &mut packet, 4000)
+            .unwrap();
+        let r = catch_unwind(AssertUnwindSafe(|| {
+            pdec.decode(
+                Some(&packet[..plen as usize]),
+                plen,
+                &mut [0i16; 10],
+                960,
+                false,
+            )
+        }));
+        assert!(
+            matches!(r, Ok(Err(OPUS_BUFFER_TOO_SMALL))),
+            "projection decode short pcm: {r:?}"
         );
     }
 
