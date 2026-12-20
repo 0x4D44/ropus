@@ -2285,17 +2285,11 @@ pub fn silk_nlsf_encode(
         rd_q25[s] = silk_smlabb(rd_q25[s], bits_q7, silk_rshift(nlsf_mu_q20, 2));
     }
 
-    // Find the lowest rate-distortion error
-    let mut best_index = 0i32;
-    {
-        let mut rd_copy = rd_q25.clone();
-        let mut idx_arr = vec![0i32; n_surv];
-        for i in 0..n_surv {
-            idx_arr[i] = i as i32;
-        }
-        silk_insertion_sort_increasing(&mut rd_copy, &mut idx_arr, n_surv, 1);
-        best_index = idx_arr[0];
-    }
+    // Find the lowest rate-distortion error. C sorts RD_Q25 in place, so
+    // RD_Q25[0] (the return value) is the minimum.
+    let mut best_index = [0i32; 1];
+    silk_insertion_sort_increasing(&mut rd_q25, &mut best_index, n_surv, 1);
+    let best_index = best_index[0];
 
     nlsf_indices[0] = temp_indices1[best_index as usize] as i8;
     let src_offset = best_index as usize * MAX_LPC_ORDER;
