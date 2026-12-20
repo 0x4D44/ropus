@@ -1,26 +1,25 @@
 # ROP-BUG-NMI-00010 — 120 ms VBR encode caps each CELT sub-frame one byte below C (clamped out_data_bytes)
 
-- **State:** Open
+- **State:** Fixed
 - **Priority:** Could
 - **Severity:** Low
 - **Area:** opus/encoder
 - **Raised:** 2026-12-20T12:53:29Z
 - **Discovery source:** Agent
-- **Owner:** deltic:manual
-- **Owner role:** fix
-- **Owner run:** fix-20261220T135614Z-d91835d6
-- **Owner host:** NMI
-- **Owner branch:** task/bug-ROP-BUG-NMI-00010-run-fix-20261220T135614Z-d91835d6
-- **Owner base:** 030d41b8c9449bf096edab187c31b077d7f1eff5
+- **Owner:** -
+- **Owner role:** -
+- **Owner run:** -
+- **Owner host:** -
+- **Owner branch:** -
+- **Owner base:** -
 - **Owner fingerprint:** -
-- **Owner since:** 2026-12-20T13:56:14Z
-- **Owner until:** 2026-12-20T17:56:14Z
-- **Owner session:** NMI/12584cbd-6407-4f5f-99c3-ee3a40a2935c (run fix-20261220T135614Z-d91835d6)
+- **Owner since:** -
+- **Owner until:** -
 - **Verify retry after:** -
 - **Held branch:** -
 - **Legacy fixed run:** -
 - **Attempts:** fix=0, doubt=0, indeterminate=0
-- **State history:** Open (2026-12-20T12:53:29Z, raised via `deltic bugs new --land` model=claude-opus-5-5@medium)
+- **State history:** Open (2026-12-20T12:53:29Z, raised via `deltic bugs new --land` model=claude-opus-5-5@medium) -> Fixed (2026-12-20T14:18:14Z, deltic:auto role=fix run=fix-20261220T135614Z-d91835d6 branch=task/bug-ROP-BUG-NMI-00010-run-fix-20261220T135614Z-d91835d6 code=98652eca09940748a220783eb090aedfba2b4925 gate=manual)
 
 ## Observation
 
@@ -35,6 +34,19 @@ Evidence fingerprint: `manual:v1:120-ms-vbr-encode-caps-each-celt-sub-frame-one-
 
 ## Fix
 
-<unfixed — raised only>
+
+Cause: encode_native passed max_data_bytes (clamped to 1276*6) as
+encode_multiframe's orig_max_data_bytes, so VBR/OPUS_BITRATE_MAX 120 ms
+packets with a large output buffer got max_len_sum 7650 instead of C's
+9994 and each CELT sub-frame was capped one byte below C.
+
+Fix: pass the raw out_data_bytes, as C's repacketize_len does
+(opus_encoder.c:1749-1755). CBR still uses IMIN(cbr_bytes, out_data_bytes).
+
+Regression test: harness/tests/encoder_bugfix_differential.rs
+bug_00010_120ms_vbr_bitrate_max_large_buffer_matches_c (C-reference
+differential; failed before with packet length Rust 7646 vs C 7652).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 
 ## Notes
