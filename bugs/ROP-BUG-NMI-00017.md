@@ -1,26 +1,25 @@
 # ROP-BUG-NMI-00017 — Hybrid decode runs CELT instead of PLC when redundancy leaves CELT len <= 1 (C conceals)
 
-- **State:** Fixed
+- **State:** Closed
 - **Priority:** Could
 - **Severity:** Low
 - **Area:** celt/decoder
 - **Raised:** 2026-12-20T12:55:09Z
 - **Discovery source:** Agent
-- **Owner:** deltic:manual
-- **Owner role:** verify
-- **Owner run:** verify-20261220T205911Z-9796401d
-- **Owner host:** NMI
-- **Owner branch:** task/bug-ROP-BUG-NMI-00017-run-verify-20261220T205911Z-9796401d
-- **Owner base:** cbdfd58ba5011468bd7722b905a2d84bf443564d
-- **Owner fingerprint:** sha256:c204ab6006d6b14eaf3c4971312a294df9b78bbf03cfdd920006c81be60d7c77
-- **Owner since:** 2026-12-20T20:59:11Z
-- **Owner until:** 2026-12-21T00:59:11Z
-- **Owner session:** NMI/12584cbd-6407-4f5f-99c3-ee3a40a2935c (run verify-20261220T205911Z-9796401d)
+- **Owner:** -
+- **Owner role:** -
+- **Owner run:** -
+- **Owner host:** -
+- **Owner branch:** -
+- **Owner base:** -
+- **Owner fingerprint:** -
+- **Owner since:** -
+- **Owner until:** -
 - **Verify retry after:** -
 - **Held branch:** -
 - **Legacy fixed run:** -
 - **Attempts:** fix=0, doubt=0, indeterminate=0
-- **State history:** Open (2026-12-20T12:55:09Z, raised via `deltic bugs new --land` model=claude-opus-5-5@medium) -> Fixed (2026-12-20T15:24:13Z, deltic:auto role=fix run=fix-20261220T135614Z-ac7b80bd branch=task/bug-ROP-BUG-NMI-00017-run-fix-20261220T135614Z-ac7b80bd code=ce24ef529c9d01114525928c373624b2153acd68 gate=manual)
+- **State history:** Open (2026-12-20T12:55:09Z, raised via `deltic bugs new --land` model=claude-opus-5-5@medium) -> Fixed (2026-12-20T15:24:13Z, deltic:auto role=fix run=fix-20261220T135614Z-ac7b80bd branch=task/bug-ROP-BUG-NMI-00017-run-fix-20261220T135614Z-ac7b80bd code=ce24ef529c9d01114525928c373624b2153acd68 gate=manual) -> Closed (2026-12-20T21:38:20Z, deltic:manual role=verify run=verify-20261220T205911Z-9796401d verified_fix_run=fix-20261220T135614Z-ac7b80bd verdict=close)
 
 ## Observation
 
@@ -52,5 +51,9 @@ truncated hybrid FB stereo packet that hits the sanity branch and compares
 PCM with C (failed at sample 13 before the fix).
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+### Verification summary (2026-12-20T21:38:20Z, deltic:manual run=verify-20261220T205911Z-9796401d verified_fix_run=fix-20261220T135614Z-ac7b80bd verdict=close)
+
+Verifier note: Manual verify: Verified on trunk 9597bac (fix ce24ef5). harness c_ref_differential test_hybrid_redundancy_sanity_branch_conceals_celt_like_c green (1 passed). Fix's non-test hunk reverted locally (celt_data = data, whole slice): test selected and fails at c_ref_differential.rs:281 'first PCM sample where Rust and C differ' left Some(13) right None; restored -> green. Root cause matches C opus_decoder.c:606 (CELT gets post-redundancy len). Follow-on check: packet then 3 lost frames (48k st 960) and 36 sr/ch/PLC-size combos decode bit-exact with C on trunk; the sample-638 lost-frame divergence the fixer saw does not reproduce.
 
 ## Notes
