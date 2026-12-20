@@ -1,26 +1,25 @@
 # ROP-BUG-NMI-00034 — DRED activity_mem back-patch after SILK runs only when DRED is on; C always stamps it
 
-- **State:** Fixed
+- **State:** Closed
 - **Priority:** Could
 - **Severity:** Low
 - **Area:** opus/encoder
 - **Raised:** 2026-12-20T14:01:20Z
 - **Discovery source:** Agent
-- **Owner:** deltic:manual
-- **Owner role:** verify
-- **Owner run:** verify-20261220T223901Z-d1daafb8
-- **Owner host:** NMI
-- **Owner branch:** task/bug-ROP-BUG-NMI-00034-run-verify-20261220T223901Z-d1daafb8
-- **Owner base:** 16b04ef30be03a5b0d6aeecae3bc38b3a5d6b1bb
-- **Owner fingerprint:** sha256:e8c3ac64e0857e9a943aa5231ade867d1a440a1d65e19921379a65bc09252458
-- **Owner since:** 2026-12-20T22:39:01Z
-- **Owner until:** 2026-12-21T02:39:01Z
-- **Owner session:** NMI/12584cbd-6407-4f5f-99c3-ee3a40a2935c (run verify-20261220T223901Z-d1daafb8)
+- **Owner:** -
+- **Owner role:** -
+- **Owner run:** -
+- **Owner host:** -
+- **Owner branch:** -
+- **Owner base:** -
+- **Owner fingerprint:** -
+- **Owner since:** -
+- **Owner until:** -
 - **Verify retry after:** -
 - **Held branch:** -
 - **Legacy fixed run:** -
 - **Attempts:** fix=0, doubt=0, indeterminate=0
-- **State history:** Open (2026-12-20T14:01:20Z, raised via `deltic bugs new --land` model=claude-opus-5-5@medium) -> Fixed (2026-12-20T21:51:25Z, deltic:auto role=fix run=fix-20261220T210416Z-1413c0c5 branch=task/bug-ROP-BUG-NMI-00034-run-fix-20261220T210416Z-1413c0c5 code=e3f2d748e21b3b3ea9cffe0a498bf365f9316b3e gate=manual)
+- **State history:** Open (2026-12-20T14:01:20Z, raised via `deltic bugs new --land` model=claude-opus-5-5@medium) -> Fixed (2026-12-20T21:51:25Z, deltic:auto role=fix run=fix-20261220T210416Z-1413c0c5 branch=task/bug-ROP-BUG-NMI-00034-run-fix-20261220T210416Z-1413c0c5 code=e3f2d748e21b3b3ea9cffe0a498bf365f9316b3e gate=manual) -> Closed (2026-12-20T22:44:33Z, deltic:manual role=verify run=verify-20261220T223901Z-d1daafb8 verified_fix_run=fix-20261220T210416Z-1413c0c5 verdict=close)
 
 ## Observation
 
@@ -48,5 +47,9 @@ test_silk_activity_back_patch_stamps_activity_mem_without_dred (8 kHz
 SILK, DRED off: activity_mem[0..8] must hold SILK's VAD flag).
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+### Verification summary (2026-12-20T22:44:33Z, deltic:manual run=verify-20261220T223901Z-d1daafb8 verified_fix_run=fix-20261220T210416Z-1413c0c5 verdict=close)
+
+Verifier note: Manual verify: Two-eyes verify on trunk 88c3cca: activity_mem back-patch now unconditional, as C opus_encoder.c:2235-2240 (C clears activity_mem at :2039 when DRED off, as Rust :2874). Mutant: restored dred_duration/loaded gate -> test_silk_activity_back_patch_stamps_activity_mem_without_dred FAILED frame 0 left [0;8] right [1;8]; restored -> 1 passed. Residual: no mid-stream DRED-enable packet differential vs C.
 
 ## Notes
