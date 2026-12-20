@@ -303,16 +303,15 @@ fn log_sum(a: i32, b: i32) -> i32 {
         gconst(0.0111839),
         gconst(0.0056136),
         gconst(0.0028123),
-        // Table only needs 9 entries for diff < 8.0 (indices 0..8 + interpolation to 9)
-        // But C code has 17 entries; pad with very small values for safety.
-        gconst(0.0014060),
-        gconst(0.0007030),
-        gconst(0.0003515),
-        gconst(0.0001757),
-        gconst(0.0000879),
-        gconst(0.0000439),
-        gconst(0.0000220),
-        gconst(0.0000110),
+        // C declares 17 entries with 9 initialisers, so 9..16 are zero.
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
     ];
 
     let (max_val, diff) = if a > b { (a, a - b) } else { (b, b - a) };
@@ -2554,6 +2553,14 @@ mod tests {
                 }
             })
             .collect()
+    }
+
+    #[test]
+    fn test_log_sum_diff_table_tail_is_zero() {
+        // ROP-BUG-NMI-00024: C's diff_table[17] has 9 initialisers, so
+        // entries 9..16 are zero. diff = 4.5 gives low = 9, frac = 0.
+        assert_eq!(log_sum(0, gconst(4.5)), 0);
+        assert_eq!(log_sum(gconst(4.5), 0), 0);
     }
 
     #[test]
