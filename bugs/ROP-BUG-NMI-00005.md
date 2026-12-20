@@ -1,26 +1,25 @@
 # ROP-BUG-NMI-00005 — Crafted DNN weight blob panics in find_idx_check; parse_weights accepts blobs C rejects
 
-- **State:** Fixed
+- **State:** Closed
 - **Priority:** Should
 - **Severity:** Medium
 - **Area:** dnn/core
 - **Raised:** 2026-12-20T12:50:57Z
 - **Discovery source:** Agent
-- **Owner:** deltic:manual
-- **Owner role:** verify
-- **Owner run:** verify-20261220T210426Z-77c82322
-- **Owner host:** NMI
-- **Owner branch:** task/bug-ROP-BUG-NMI-00005-run-verify-20261220T210426Z-77c82322
-- **Owner base:** 2bb36d8035910db2f01f49b3f8909fe9052cb52d
-- **Owner fingerprint:** sha256:387e0911aecc223cee4b599d77df929c28640a702c090683738bfb7e8baaae39
-- **Owner since:** 2026-12-20T21:04:26Z
-- **Owner until:** 2026-12-21T01:04:26Z
-- **Owner session:** NMI/12584cbd-6407-4f5f-99c3-ee3a40a2935c (run verify-20261220T210426Z-77c82322)
+- **Owner:** -
+- **Owner role:** -
+- **Owner run:** -
+- **Owner host:** -
+- **Owner branch:** -
+- **Owner base:** -
+- **Owner fingerprint:** -
+- **Owner since:** -
+- **Owner until:** -
 - **Verify retry after:** -
 - **Held branch:** -
 - **Legacy fixed run:** -
 - **Attempts:** fix=0, doubt=0, indeterminate=0
-- **State history:** Open (2026-12-20T12:50:57Z, raised via `deltic bugs new --land` model=claude-opus-5-5@medium) -> Fixed (2026-12-20T14:13:51Z, deltic:auto role=fix run=fix-20261220T135616Z-fc4179f9 branch=task/bug-ROP-BUG-NMI-00005-run-fix-20261220T135616Z-fc4179f9 code=8a874005b2918adc5f587b23a64272e1acbc848d gate=manual)
+- **State history:** Open (2026-12-20T12:50:57Z, raised via `deltic bugs new --land` model=claude-opus-5-5@medium) -> Fixed (2026-12-20T14:13:51Z, deltic:auto role=fix run=fix-20261220T135616Z-fc4179f9 branch=task/bug-ROP-BUG-NMI-00005-run-fix-20261220T135616Z-fc4179f9 code=8a874005b2918adc5f587b23a64272e1acbc848d gate=manual) -> Closed (2026-12-20T21:34:53Z, deltic:manual role=verify run=verify-20261220T210426Z-77c82322 verified_fix_run=fix-20261220T135616Z-fc4179f9 verdict=close)
 
 ## Observation
 
@@ -65,5 +64,9 @@ dnn::pitchdnn::tests::test_init_rejects_missing_conv2d_weights; all
 failed before the fix and pass after.
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+### Verification summary (2026-12-20T21:34:53Z, deltic:manual run=verify-20261220T210426Z-77c82322 verified_fix_run=fix-20261220T135616Z-fc4179f9 verdict=close)
+
+Verifier note: Manual verify: Verified on trunk 1361803 (fix 8a87400) vs C parse_weights (ret>0), find_array_entry (first by name) and find_idx_check. Mutants (all reverted together, one per hunk): find_idx_check casts -> test_find_idx_check_negative_entries_are_err FAILED (panic index out of bounds len 1 index 1 in find_idx_check); size==0 check removed -> test_parse_weights_rejects_zero_size_record FAILED assert parse_weights(&rec).is_err(); name&&size find -> test_find_array_check_uses_first_record_by_name FAILED assert res.is_err(); conv2d float check removed -> dnn::pitchdnn::tests::test_init_rejects_missing_conv2d_weights FAILED "missing conv2d_1_weight_float". Restored: all green.
 
 ## Notes
