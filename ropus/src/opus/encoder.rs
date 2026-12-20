@@ -4093,21 +4093,26 @@ impl OpusEncoder {
     /// if SILK is active (any non-CELT-only mode), read SILK's no-speech
     /// counter; otherwise check the CELT-side DTX duration counter.
     pub fn get_in_dtx(&self) -> i32 {
-        if self.use_dtx == 0 {
-            return 0;
-        }
-        // SILK branch — reference uses `st->silk_mode.useDTX` && `st->prev_mode`
-        // non-CELT. We approximate: if SILK encoder exists and we were last in
-        // a SILK-involving mode, use SILK's no_speech_counter.
-        if self.silk_mode.use_dtx != 0 && self.prev_mode != 0 && self.prev_mode != MODE_CELT_ONLY {
-            if let Some(ref silk) = self.silk_enc {
-                return (silk.state_fxx[0].s_cmn.no_speech_counter >= NB_SPEECH_FRAMES_BEFORE_DTX)
-                    as i32;
+        // DTX determined by SILK: C gates on the latched `silk_mode.useDTX`,
+        // not `use_dtx`.
+        if self.silk_mode.use_dtx != 0
+            && (self.prev_mode == MODE_SILK_ONLY || self.prev_mode == MODE_HYBRID)
+            && let Some(ref silk) = self.silk_enc
+        {
+            let mut value =
+                silk.state_fxx[0].s_cmn.no_speech_counter >= NB_SPEECH_FRAMES_BEFORE_DTX;
+            // Stereo: check second channel unless only the middle was encoded.
+            if value && self.silk_mode.n_channels_internal == 2 && silk.prev_decode_only_middle == 0
+            {
+                value = silk.state_fxx[1].s_cmn.no_speech_counter >= NB_SPEECH_FRAMES_BEFORE_DTX;
             }
+            return value as i32;
         }
-        // CELT/non-SILK branch: threshold on nb_no_activity_ms_Q1
-        // (ms are in Q1 units, i.e. half-milliseconds).
-        (self.nb_no_activity_ms_q1 >= NB_SPEECH_FRAMES_BEFORE_DTX * 20 * 2) as i32
+        if self.use_dtx != 0 {
+            // DTX determined by Opus (nb_no_activity_ms_Q1 is in half-ms).
+            return (self.nb_no_activity_ms_q1 >= NB_SPEECH_FRAMES_BEFORE_DTX * 20 * 2) as i32;
+        }
+        0
     }
 
     /// `OPUS_SET_LFE` — multistream-internal helper: flag the active channel as
@@ -6340,6 +6345,78 @@ mod tests {
             0,
             "forced-mono packet after reset must be mono (stale prev_channels)"
         );
+    }
+
+    /// ROP-BUG-NMI-00009 (b): C OPUS_GET_IN_DTX tests silk_mode.useDTX (the
+    /// value latched at the last encode) before use_dtx, so clearing DTX via
+    /// set_dtx(0) does not change the report until the next encode.
+    #[test]
+    fn test_get_in_dtx_uses_latched_silk_dtx_flag() {
+        let mut enc = OpusEncoder::new(48000, 1, OPUS_APPLICATION_VOIP).unwrap();
+        assert_eq!(enc.set_force_mode(MODE_SILK_ONLY), OPUS_OK);
+        assert_eq!(enc.set_bitrate(16000), OPUS_OK);
+        assert_eq!(enc.set_dtx(1), OPUS_OK);
+        let mut packet = vec![0u8; 1500];
+        let cap = packet.len() as i32;
+        let pcm = patterned_pcm_i16(960, 1, 77);
+        enc.encode(&pcm, 960, &mut packet, cap).unwrap();
+        // Low-level noise, not digital silence: digital silence clears
+        // silk_mode.use_dtx and the Opus-level counter would decide instead.
+        let quiet: Vec<i16> = (0..960).map(|i| [2, -1, 1, -2, 0][i % 5]).collect();
+        let mut in_dtx = false;
+        for _ in 0..40 {
+            enc.encode(&quiet, 960, &mut packet, cap).unwrap();
+            if enc.get_in_dtx() == 1 {
+                in_dtx = true;
+                break;
+            }
+        }
+        assert!(in_dtx, "SILK DTX never engaged");
+        assert_eq!(
+            enc.silk_mode.use_dtx, 1,
+            "DTX must come from the SILK branch"
+        );
+        assert_eq!(enc.set_dtx(0), OPUS_OK);
+        assert_eq!(
+            enc.get_in_dtx(),
+            1,
+            "C reports the SILK DTX state until the next encode latches useDTX"
+        );
+    }
+
+    /// ROP-BUG-NMI-00009 (a): for stereo SILK with the side channel coded,
+    /// C also requires state_Fxx[1] to be in DTX. With L = -R the mid
+    /// channel is silent while the side is active.
+    #[test]
+    fn test_get_in_dtx_checks_second_silk_channel() {
+        let mut enc = OpusEncoder::new(48000, 2, OPUS_APPLICATION_VOIP).unwrap();
+        assert_eq!(enc.set_force_mode(MODE_SILK_ONLY), OPUS_OK);
+        assert_eq!(enc.set_bitrate(32000), OPUS_OK);
+        assert_eq!(enc.set_dtx(1), OPUS_OK);
+        let mut packet = vec![0u8; 1500];
+        let cap = packet.len() as i32;
+        let mono = patterned_pcm_i16(960 * 30, 1, 991);
+        let mut hit = false;
+        for f in 0..30 {
+            let mut pcm = Vec::with_capacity(1920);
+            for &s in &mono[f * 960..(f + 1) * 960] {
+                pcm.push(s / 2);
+                pcm.push(-(s / 2));
+            }
+            enc.encode(&pcm, 960, &mut packet, cap).unwrap();
+            let silk = enc.silk_enc.as_ref().unwrap();
+            let ch0 = silk.state_fxx[0].s_cmn.no_speech_counter >= NB_SPEECH_FRAMES_BEFORE_DTX;
+            let ch1 = silk.state_fxx[1].s_cmn.no_speech_counter >= NB_SPEECH_FRAMES_BEFORE_DTX;
+            if ch0
+                && !ch1
+                && enc.silk_mode.n_channels_internal == 2
+                && silk.prev_decode_only_middle == 0
+            {
+                hit = true;
+                assert_eq!(enc.get_in_dtx(), 0, "frame {f}: side channel active");
+            }
+        }
+        assert!(hit, "trigger (mid in DTX, side active) never reached");
     }
 
     /// `OPUS_SET_LFE` roundtrip: flag propagates to parent and CELT.
