@@ -1,26 +1,25 @@
 # ROP-BUG-NMI-00006 — FARGAN panics (pitch_buf index 256) when a pitch feature decodes to period 0, reachable via fec_add
 
-- **State:** Fixed
+- **State:** Closed
 - **Priority:** Should
 - **Severity:** Low
 - **Area:** dnn/fargan
 - **Raised:** 2026-12-20T12:51:09Z
 - **Discovery source:** Agent
-- **Owner:** deltic:manual
-- **Owner role:** verify
-- **Owner run:** verify-20261220T210957Z-4acd24aa
-- **Owner host:** NMI
-- **Owner branch:** task/bug-ROP-BUG-NMI-00006-run-verify-20261220T210957Z-4acd24aa
-- **Owner base:** 32fbf28c66ba400c51f31ca15ec0642484c49b83
-- **Owner fingerprint:** sha256:b197b18925e8448cceb5845bea735f64ffe9258d4a8b1e4e24195cc359c974fb
-- **Owner since:** 2026-12-20T21:09:57Z
-- **Owner until:** 2026-12-21T01:09:57Z
-- **Owner session:** NMI/12584cbd-6407-4f5f-99c3-ee3a40a2935c (run verify-20261220T210957Z-4acd24aa)
+- **Owner:** -
+- **Owner role:** -
+- **Owner run:** -
+- **Owner host:** -
+- **Owner branch:** -
+- **Owner base:** -
+- **Owner fingerprint:** -
+- **Owner since:** -
+- **Owner until:** -
 - **Verify retry after:** -
 - **Held branch:** -
 - **Legacy fixed run:** -
 - **Attempts:** fix=0, doubt=0, indeterminate=0
-- **State history:** Open (2026-12-20T12:51:09Z, raised via `deltic bugs new --land` model=claude-opus-5-5@medium) -> Fixed (2026-12-20T14:14:23Z, deltic:auto role=fix run=fix-20261220T135802Z-b6160f97 branch=task/bug-ROP-BUG-NMI-00006-run-fix-20261220T135802Z-b6160f97 code=43f535db606c93ea964a7887c760cf3e9e70952d gate=manual)
+- **State history:** Open (2026-12-20T12:51:09Z, raised via `deltic bugs new --land` model=claude-opus-5-5@medium) -> Fixed (2026-12-20T14:14:23Z, deltic:auto role=fix run=fix-20261220T135802Z-b6160f97 branch=task/bug-ROP-BUG-NMI-00006-run-fix-20261220T135802Z-b6160f97 code=43f535db606c93ea964a7887c760cf3e9e70952d gate=manual) -> Closed (2026-12-20T21:35:25Z, deltic:manual role=verify run=verify-20261220T210957Z-4acd24aa verified_fix_run=fix-20261220T135802Z-b6160f97 verdict=close)
 
 ## Observation
 
@@ -53,5 +52,9 @@ fargan.rs run_fargan_subframe; it passes after.
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Deltic-Lane-Tip: 3c9b58f698dfbb1bc7fe0dfc51df9538fe62b2f9
+
+### Verification summary (2026-12-20T21:35:25Z, deltic:manual run=verify-20261220T210957Z-4acd24aa verified_fix_run=fix-20261220T135802Z-b6160f97 verdict=close)
+
+Verifier note: Manual verify: Verified on trunk 1361803 (fix 43f535d). Mutant: decode_pitch_period .max(1) removed -> dnn::fargan::tests::test_synthesize_with_zero_period_feature_does_not_panic FAILED, panic "index out of bounds: the len is 256 but the index is 256" at fargan.rs:631 (the recorded symptom). Restored: green. Clamp only affects period 0 (valid features give 32..256), so C parity is unchanged.
 
 ## Notes
