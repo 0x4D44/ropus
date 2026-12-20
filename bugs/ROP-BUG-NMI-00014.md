@@ -1,26 +1,25 @@
 # ROP-BUG-NMI-00014 — SILK stereo-to-mono switch copies left into right instead of resampling channel 1 as C does
 
-- **State:** Fixed
+- **State:** Closed
 - **Priority:** Should
 - **Severity:** Medium
 - **Area:** silk/decoder
 - **Raised:** 2026-12-20T12:54:21Z
 - **Discovery source:** Agent
-- **Owner:** deltic:manual
-- **Owner role:** verify
-- **Owner run:** verify-20261220T211430Z-9f08557b
-- **Owner host:** NMI
-- **Owner branch:** task/bug-ROP-BUG-NMI-00014-run-verify-20261220T211430Z-9f08557b
-- **Owner base:** 9d5ee29a2167ad7bfd55d112511974ee6cb4325a
-- **Owner fingerprint:** sha256:b8c07e753a7990d5a54c7fa7e18dfdbfd7a6b6687a6e9212dcad7714ce58bc11
-- **Owner since:** 2026-12-20T21:14:30Z
-- **Owner until:** 2026-12-21T01:14:30Z
-- **Owner session:** NMI/12584cbd-6407-4f5f-99c3-ee3a40a2935c (run verify-20261220T211430Z-9f08557b)
+- **Owner:** -
+- **Owner role:** -
+- **Owner run:** -
+- **Owner host:** -
+- **Owner branch:** -
+- **Owner base:** -
+- **Owner fingerprint:** -
+- **Owner since:** -
+- **Owner until:** -
 - **Verify retry after:** -
 - **Held branch:** -
 - **Legacy fixed run:** -
 - **Attempts:** fix=0, doubt=0, indeterminate=0
-- **State history:** Open (2026-12-20T12:54:21Z, raised via `deltic bugs new --land` model=claude-opus-5-5@medium) -> Fixed (2026-12-20T15:07:11Z, deltic:auto role=fix run=fix-20261220T135635Z-79cbefad branch=task/bug-ROP-BUG-NMI-00014-run-fix-20261220T135635Z-79cbefad code=0080021134f17ce4618e6d52f29318a942dd5e9d gate=manual)
+- **State history:** Open (2026-12-20T12:54:21Z, raised via `deltic bugs new --land` model=claude-opus-5-5@medium) -> Fixed (2026-12-20T15:07:11Z, deltic:auto role=fix run=fix-20261220T135635Z-79cbefad branch=task/bug-ROP-BUG-NMI-00014-run-fix-20261220T135635Z-79cbefad code=0080021134f17ce4618e6d52f29318a942dd5e9d gate=manual) -> Closed (2026-12-20T21:37:16Z, deltic:manual role=verify run=verify-20261220T211430Z-9f08557b verified_fix_run=fix-20261220T135635Z-79cbefad verdict=close)
 
 ## Observation
 
@@ -53,5 +52,9 @@ must come from channel 1's resampler memory").
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Deltic-Lane-Tip: 79b46c65273c18c425806c7f360e2eb9aeb36f62
+
+### Verification summary (2026-12-20T21:37:16Z, deltic:manual run=verify-20261220T211430Z-9f08557b verified_fix_run=fix-20261220T135635Z-79cbefad verdict=close)
+
+Verifier note: Manual verify: Verified on trunk 908f6fe (contains fix 00800211) vs C ref dec_API.c:181-182, :440-454: stereo_to_mono computed before set_fs; right channel resampled via channel_state[1] resampler. Green with fix: test_silk_decode_stereo_to_mono_resamples_right_through_channel_1. With decoder.rs hunks 1-2 reversed it fails "assertion left != right failed: right channel must come from channel 1's resampler memory". Restored, diff clean. Unit-level only, no C-differential test.
 
 ## Notes
