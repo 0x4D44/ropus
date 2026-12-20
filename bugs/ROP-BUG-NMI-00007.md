@@ -1,26 +1,25 @@
 # ROP-BUG-NMI-00007 — DRED parse with negative max_dred_samples decodes all latents where C decodes none
 
-- **State:** Fixed
+- **State:** Closed
 - **Priority:** Could
 - **Severity:** Low
 - **Area:** dnn/dred
 - **Raised:** 2026-12-20T12:51:20Z
 - **Discovery source:** Agent
-- **Owner:** deltic:manual
-- **Owner role:** verify
-- **Owner run:** verify-20261220T211526Z-60bc68f7
-- **Owner host:** NMI
-- **Owner branch:** task/bug-ROP-BUG-NMI-00007-run-verify-20261220T211526Z-60bc68f7
-- **Owner base:** 08f2544a571466d50b170e837ffbc2b3d7020109
-- **Owner fingerprint:** sha256:070100c1d053ea98e6af75c2d84985e944afbc4770e443e9f7402d1e86bc7cb3
-- **Owner since:** 2026-12-20T21:15:26Z
-- **Owner until:** 2026-12-21T01:15:26Z
-- **Owner session:** NMI/12584cbd-6407-4f5f-99c3-ee3a40a2935c (run verify-20261220T211526Z-60bc68f7)
+- **Owner:** -
+- **Owner role:** -
+- **Owner run:** -
+- **Owner host:** -
+- **Owner branch:** -
+- **Owner base:** -
+- **Owner fingerprint:** -
+- **Owner since:** -
+- **Owner until:** -
 - **Verify retry after:** -
 - **Held branch:** -
 - **Legacy fixed run:** -
 - **Attempts:** fix=0, doubt=0, indeterminate=0
-- **State history:** Open (2026-12-20T12:51:20Z, raised via `deltic bugs new --land` model=claude-opus-5-5@medium) -> Fixed (2026-12-20T14:16:42Z, deltic:auto role=fix run=fix-20261220T135725Z-996c5814 branch=task/bug-ROP-BUG-NMI-00007-run-fix-20261220T135725Z-996c5814 code=471f7ce97353f20c4aebde86f5670e4d88d58eec gate=manual)
+- **State history:** Open (2026-12-20T12:51:20Z, raised via `deltic bugs new --land` model=claude-opus-5-5@medium) -> Fixed (2026-12-20T14:16:42Z, deltic:auto role=fix run=fix-20261220T135725Z-996c5814 branch=task/bug-ROP-BUG-NMI-00007-run-fix-20261220T135725Z-996c5814 code=471f7ce97353f20c4aebde86f5670e4d88d58eec gate=manual) -> Closed (2026-12-20T21:35:41Z, deltic:manual role=verify run=verify-20261220T211526Z-60bc68f7 verified_fix_run=fix-20261220T135725Z-996c5814 verdict=close)
 
 ## Observation
 
@@ -51,6 +50,10 @@ and opus::dred::tests::parse_bounds_latents_by_max_dred_samples (both failed
 before: 26 latents decoded where 0 expected).
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+### Verification summary (2026-12-20T21:35:41Z, deltic:manual run=verify-20261220T211526Z-60bc68f7 verified_fix_run=fix-20261220T135725Z-996c5814 verdict=close)
+
+Verifier note: Manual verify: Verified on trunk 1361803 (fix 471f7ce) vs C dred_decoder.c:108 IMIN(DRED_NUM_REDUNDANCY_FRAMES,(min_feature_frames+1)/2) signed. Mutant: usize cap in OpusDred::ec_decode and i32 offset in OpusDREDDecoder::parse restored -> dnn::dred::tests::ec_decode_negative_min_feature_frames_decodes_no_latents FAILED "min_feature_frames -3 decoded 26 latents" and opus::dred::tests::parse_bounds_latents_by_max_dred_samples FAILED "max_dred_samples -2400" (26 vs 0). Restored: green. Gap: the i64 offset hunk was not proven red on its own (the cap mutant fails the test first). Negative max_dred_samples is still accepted, as in C.
 
 ## Notes
 
