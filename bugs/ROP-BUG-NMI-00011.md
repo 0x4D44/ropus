@@ -1,26 +1,25 @@
 # ROP-BUG-NMI-00011 — celt_exp2 lacks C's opus_val16 truncation; hybrid HB_gain differs at high CELT rates
 
-- **State:** Fixed
+- **State:** Closed
 - **Priority:** Could
 - **Severity:** Low
 - **Area:** celt/math_ops
 - **Raised:** 2026-12-20T12:53:42Z
 - **Discovery source:** Agent
-- **Owner:** deltic:manual
-- **Owner role:** verify
-- **Owner run:** verify-20261220T210308Z-0c560a23
-- **Owner host:** NMI
-- **Owner branch:** task/bug-ROP-BUG-NMI-00011-run-verify-20261220T210308Z-0c560a23
-- **Owner base:** d5be0022465be43fb5dd88f181b7b597e3f01304
-- **Owner fingerprint:** sha256:0ca37cc92e80d4cc96c57844dcdeb81cd579fcd86a3de47ceee6f706a36f1391
-- **Owner since:** 2026-12-20T21:03:08Z
-- **Owner until:** 2026-12-21T01:03:08Z
-- **Owner session:** NMI/12584cbd-6407-4f5f-99c3-ee3a40a2935c (run verify-20261220T210308Z-0c560a23)
+- **Owner:** -
+- **Owner role:** -
+- **Owner run:** -
+- **Owner host:** -
+- **Owner branch:** -
+- **Owner base:** -
+- **Owner fingerprint:** -
+- **Owner since:** -
+- **Owner until:** -
 - **Verify retry after:** -
 - **Held branch:** -
 - **Legacy fixed run:** -
 - **Attempts:** fix=0, doubt=0, indeterminate=0
-- **State history:** Open (2026-12-20T12:53:42Z, raised via `deltic bugs new --land` model=claude-opus-5-5@medium) -> Fixed (2026-12-20T14:18:54Z, deltic:auto role=fix run=fix-20261220T140115Z-38fc5129 branch=task/bug-ROP-BUG-NMI-00011-run-fix-20261220T140115Z-38fc5129 code=196dedd26b9b96317a9054ece1052b9d0a2d45fd gate=manual)
+- **State history:** Open (2026-12-20T12:53:42Z, raised via `deltic bugs new --land` model=claude-opus-5-5@medium) -> Fixed (2026-12-20T14:18:54Z, deltic:auto role=fix run=fix-20261220T140115Z-38fc5129 branch=task/bug-ROP-BUG-NMI-00011-run-fix-20261220T140115Z-38fc5129 code=196dedd26b9b96317a9054ece1052b9d0a2d45fd gate=manual) -> Closed (2026-12-20T21:36:48Z, deltic:manual role=verify run=verify-20261220T210308Z-0c560a23 verified_fix_run=fix-20261220T140115Z-38fc5129 verdict=close)
 
 ## Observation
 
@@ -57,6 +56,10 @@ plus math_ops celt_exp2_wraps_input_to_i16.
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Deltic-Lane-Tip: 05aa4f7a576b6501a0694e357de31d1d19a7070b
+
+### Verification summary (2026-12-20T21:36:48Z, deltic:manual run=verify-20261220T210308Z-0c560a23 verified_fix_run=fix-20261220T140115Z-38fc5129 verdict=close)
+
+Verifier note: Manual verify: Verified on trunk 908f6fe (contains fix 196dedd2) vs C ref 788cc89c: celt_exp2 wraps input to i16 (C opus_val16 arg, mathops.h:431); HB_gain stored as wrapped opus_val16 with no clamp (opus_encoder.c:2061). Green with fix: harness bug_00011_hybrid_hb_gain_high_celt_rate_matches_c, bug_00011_hybrid_hb_gain_negative_celt_rate_matches_c, lib celt_exp2_wraps_input_to_i16. Mutant A (math_ops truncation reversed): celt_exp2_wraps_input_to_i16 fails (left 0, right 47868) and high_celt_rate fails "step 0: packet bytes differ (len 377)". Mutant B (encoder HB_gain clamp restored): negative_celt_rate fails "step 0: packet bytes differ (len 1276)" and high_celt_rate fails "packet length differs (Rust 373, C 377)". Restored, diff clean.
 
 ## Notes
 
