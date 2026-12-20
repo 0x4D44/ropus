@@ -884,6 +884,12 @@ mod tests {
     use super::*;
     use crate::celt::range_coder::{RangeDecoder, RangeEncoder};
 
+    /// ROP-BUG-NMI-00033: the public `tables::E_MEANS` claims to be C's eMeans.
+    #[test]
+    fn tables_e_means_matches_c_emeans() {
+        assert_eq!(crate::celt::tables::E_MEANS, EMEANS);
+    }
+
     // Minimal CELTMode stub for testing
     fn test_mode() -> CELTMode {
         CELTMode {
