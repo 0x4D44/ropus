@@ -406,6 +406,12 @@ pub fn alg_quant<EC: EcCoder>(
 ) -> u32 {
     debug_assert!(k > 0, "alg_quant() needs at least one pulse");
     debug_assert!(n > 1, "alg_quant() needs at least two dimensions");
+    // Hard assert: op_pvq_search writes fixed 176-element arrays unchecked,
+    // so a larger n from a safe caller would be UB (ROP-BUG-NMI-00003).
+    assert!(
+        n <= 176,
+        "alg_quant() needs n <= 176 (max band width), got {n}"
+    );
 
     let nu = n as usize;
     // Extra 3 elements for SIMD headroom (matching C: ALLOC(iy, N+3, int))
@@ -536,6 +542,17 @@ pub fn stereo_itheta(x: &[i32], y: &[i32], stereo: bool, n: usize) -> i32 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// ROP-BUG-NMI-00003: `alg_quant` is a safe public fn with fixed
+    /// 176-element scratch arrays; n > 176 must panic, never write out of bounds.
+    #[test]
+    #[should_panic(expected = "n <= 176")]
+    fn alg_quant_rejects_n_above_max_band_width() {
+        let mut buf = [0u8; 64];
+        let mut enc = crate::celt::range_coder::RangeEncoder::new(&mut buf);
+        let mut x = vec![1i32 << 20; 178];
+        alg_quant(&mut enc, &mut x, 178, 1, 0, 1, i32::MAX, false);
+    }
 
     #[test]
     fn test_celt_inner_prod_norm_shift_basic() {
