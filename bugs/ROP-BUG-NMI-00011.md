@@ -1,26 +1,25 @@
 # ROP-BUG-NMI-00011 — celt_exp2 lacks C's opus_val16 truncation; hybrid HB_gain differs at high CELT rates
 
-- **State:** Open
+- **State:** Fixed
 - **Priority:** Could
 - **Severity:** Low
 - **Area:** celt/math_ops
 - **Raised:** 2026-12-20T12:53:42Z
 - **Discovery source:** Agent
-- **Owner:** deltic:manual
-- **Owner role:** fix
-- **Owner run:** fix-20261220T140115Z-38fc5129
-- **Owner host:** NMI
-- **Owner branch:** task/bug-ROP-BUG-NMI-00011-run-fix-20261220T140115Z-38fc5129
-- **Owner base:** ce29d0db9fdca9ffe6db59fcb81550ca98989193
+- **Owner:** -
+- **Owner role:** -
+- **Owner run:** -
+- **Owner host:** -
+- **Owner branch:** -
+- **Owner base:** -
 - **Owner fingerprint:** -
-- **Owner since:** 2026-12-20T14:01:15Z
-- **Owner until:** 2026-12-20T18:01:15Z
-- **Owner session:** NMI/12584cbd-6407-4f5f-99c3-ee3a40a2935c (run fix-20261220T140115Z-38fc5129)
+- **Owner since:** -
+- **Owner until:** -
 - **Verify retry after:** -
 - **Held branch:** -
 - **Legacy fixed run:** -
 - **Attempts:** fix=0, doubt=0, indeterminate=0
-- **State history:** Open (2026-12-20T12:53:42Z, raised via `deltic bugs new --land` model=claude-opus-5-5@medium)
+- **State history:** Open (2026-12-20T12:53:42Z, raised via `deltic bugs new --land` model=claude-opus-5-5@medium) -> Fixed (2026-12-20T14:18:54Z, deltic:auto role=fix run=fix-20261220T140115Z-38fc5129 branch=task/bug-ROP-BUG-NMI-00011-run-fix-20261220T140115Z-38fc5129 code=196dedd26b9b96317a9054ece1052b9d0a2d45fd gate=manual)
 
 ## Observation
 
@@ -35,7 +34,28 @@ Evidence fingerprint: `manual:v1:celt-exp2-lacks-c-s-opus-val16-truncation-hybri
 
 ## Fix
 
-<unfixed — raised only>
+
+Cause: C's fixed-point celt_exp2 takes an opus_val16, so the hybrid
+HB_gain call celt_exp2(-celt_rate) wraps celt_rate to 16 bits; Rust's
+celt_exp2(i32) did not, giving HB_gain 32767 for celt_rate in about
+[51200, 80896]. Rust also clamped HB_gain at 0 where C stores a
+(possibly negative) opus_val16, so a negative celt_rate at low hybrid
+bitrates gave Rust 0 vs C about -733, carried into the next frame's
+gain fade via prev_hb_gain.
+
+Fix: truncate the celt_exp2 input to i16 at entry (all other callers
+already pass i16-range values), and store HB_gain as C does: wrapped to
+16 bits, no clamp.
+
+Regression tests: harness/tests/encoder_bugfix_differential.rs
+bug_00011_hybrid_hb_gain_high_celt_rate_matches_c (144 kbps forced
+hybrid SWB; failed before with "step 0: packet bytes differ (len 377)")
+and bug_00011_hybrid_hb_gain_negative_celt_rate_matches_c (2 kbps then
+32 kbps; failed before with "step 0: packet bytes differ (len 1276)"),
+plus math_ops celt_exp2_wraps_input_to_i16.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Deltic-Lane-Tip: 05aa4f7a576b6501a0694e357de31d1d19a7070b
 
 ## Notes
 
