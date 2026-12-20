@@ -1,26 +1,25 @@
 # ROP-BUG-NMI-00016 — SILK decode_core LTP add can overflow i32 on crafted packets, panicking in debug builds
 
-- **State:** Fixed
+- **State:** Closed
 - **Priority:** Should
 - **Severity:** Low
 - **Area:** silk/decoder
 - **Raised:** 2026-12-20T12:54:56Z
 - **Discovery source:** Agent
-- **Owner:** deltic:manual
-- **Owner role:** verify
-- **Owner run:** verify-20261220T212304Z-e181b80f
-- **Owner host:** NMI
-- **Owner branch:** task/bug-ROP-BUG-NMI-00016-run-verify-20261220T212304Z-e181b80f
-- **Owner base:** ddc283d9913b874636ffce23d84441aebe0c5214
-- **Owner fingerprint:** sha256:1e922f71514cb6b390cf94dacfa7cba8ea1f51566379a411218c3d64fb6dcec4
-- **Owner since:** 2026-12-20T21:23:04Z
-- **Owner until:** 2026-12-21T01:23:04Z
-- **Owner session:** NMI/12584cbd-6407-4f5f-99c3-ee3a40a2935c (run verify-20261220T212304Z-e181b80f)
+- **Owner:** -
+- **Owner role:** -
+- **Owner run:** -
+- **Owner host:** -
+- **Owner branch:** -
+- **Owner base:** -
+- **Owner fingerprint:** -
+- **Owner since:** -
+- **Owner until:** -
 - **Verify retry after:** -
 - **Held branch:** -
 - **Legacy fixed run:** -
 - **Attempts:** fix=0, doubt=0, indeterminate=0
-- **State history:** Open (2026-12-20T12:54:56Z, raised via `deltic bugs new --land` model=claude-opus-5-5@medium) -> Fixed (2026-12-20T15:05:43Z, deltic:auto role=fix run=fix-20261220T135651Z-5c00a4eb branch=task/bug-ROP-BUG-NMI-00016-run-fix-20261220T135651Z-5c00a4eb code=46a12f887f245e9c61eb9e33a6e22c8c0e61ccc9 gate=manual)
+- **State history:** Open (2026-12-20T12:54:56Z, raised via `deltic bugs new --land` model=claude-opus-5-5@medium) -> Fixed (2026-12-20T15:05:43Z, deltic:auto role=fix run=fix-20261220T135651Z-5c00a4eb branch=task/bug-ROP-BUG-NMI-00016-run-fix-20261220T135651Z-5c00a4eb code=46a12f887f245e9c61eb9e33a6e22c8c0e61ccc9 gate=manual) -> Closed (2026-12-20T21:37:44Z, deltic:manual role=verify run=verify-20261220T212304Z-e181b80f verified_fix_run=fix-20261220T135651Z-5c00a4eb verdict=close)
 
 ## Observation
 
@@ -54,5 +53,9 @@ overflow checks off, so they only fail under that override).
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Deltic-Lane-Tip: f0eb3846949188e464833c1774e86477b792d523
+
+### Verification summary (2026-12-20T21:37:44Z, deltic:manual run=verify-20261220T212304Z-e181b80f verified_fix_run=fix-20261220T135651Z-5c00a4eb verdict=close)
+
+Verifier note: Manual verify: Verified on trunk 908f6fe (contains fix 46a12f88) vs C ref decode_core.c:193 (silk_ADD_LSHIFT32) and PLC.c:348 (LSHIFT32(SMLAWB(..),2)). Green with fix under --config profile.dev.overflow-checks=true: decode_core_ltp_add_wraps, plc_conceal_excitation_wraps. Mutant A (decode_core hunk reversed): decode_core_ltp_add_wraps panics "attempt to add with overflow" at decoder.rs:1068. Mutant B (conceal hunk reversed): plc_conceal_excitation_wraps panics "attempt to add with overflow" at decoder.rs:1358. Restored, diff clean.
 
 ## Notes
