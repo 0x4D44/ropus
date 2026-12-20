@@ -2461,7 +2461,8 @@ impl OpusDred {
         // newest". `num_bytes` is the raw byte length; the 7-bit trailing-
         // slack fast-exit matches the C `FIXME`.
         let num_bytes = bytes.len() as i32;
-        let cap = DRED_NUM_REDUNDANCY_FRAMES.min(((min_feature_frames + 1) / 2) as usize) as i32;
+        // Signed bound as in C: a negative `min_feature_frames` decodes none.
+        let cap = (DRED_NUM_REDUNDANCY_FRAMES as i32).min(min_feature_frames.saturating_add(1) / 2);
         let mut i = 0i32;
         while i < cap {
             if 8 * num_bytes - dec.tell() <= 7 {
@@ -2569,6 +2570,27 @@ mod tests {
                 "embedded blob is present but RDOVAE enc init didn't populate the model"
             );
         }
+    }
+
+    /// ROP-BUG-NMI-00007: C bounds the latent loop with
+    /// `IMIN(DRED_NUM_REDUNDANCY_FRAMES, (min_feature_frames+1)/2)` in
+    /// signed int, so a negative `min_feature_frames` decodes no latents.
+    #[test]
+    fn ec_decode_negative_min_feature_frames_decodes_no_latents() {
+        let bytes = [0xA5u8; 256];
+        for min_feature_frames in [-3, -2, i32::MIN] {
+            let mut dred = OpusDred::default();
+            let n = dred.ec_decode(&bytes, min_feature_frames, 0);
+            assert_eq!(
+                n, 0,
+                "min_feature_frames {min_feature_frames} decoded {n} latents"
+            );
+            assert_eq!(dred.nb_latents, 0);
+        }
+        // Large positive bound: clamps to DRED_NUM_REDUNDANCY_FRAMES without overflow.
+        let mut dred = OpusDred::default();
+        let n = dred.ec_decode(&bytes, i32::MAX, 0);
+        assert!((0..=(DRED_NUM_REDUNDANCY_FRAMES / 2) as i32).contains(&n));
     }
 
     #[test]

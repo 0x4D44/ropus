@@ -142,8 +142,11 @@ impl OpusDREDDecoder {
                 payload,
                 dred_frame_offset,
             } => {
-                let offset = 100 * max_dred_samples / sampling_rate;
-                let min_feature_frames = (2 + offset).min(2 * DRED_NUM_REDUNDANCY_FRAMES as i32);
+                // i64 so a huge `max_dred_samples` cannot wrap negative
+                // (signed overflow is UB in C); the result fits i32.
+                let offset = 100 * i64::from(max_dred_samples) / i64::from(sampling_rate);
+                let min_feature_frames =
+                    (2 + offset).min(2 * DRED_NUM_REDUNDANCY_FRAMES as i64) as i32;
                 dred.ec_decode(payload, min_feature_frames, dred_frame_offset);
                 Ok(dred)
             }
@@ -532,18 +535,23 @@ mod tests {
     }
 
     fn packet_with_dred_extension() -> Vec<u8> {
+        packet_with_dred_payload(&[0])
+    }
+
+    fn packet_with_dred_payload(payload: &[u8]) -> Vec<u8> {
         let frame = [0x00u8, 0x00];
         let mut repacketizer = OpusRepacketizer::new();
         assert_eq!(repacketizer.cat(&frame, frame.len() as i32), OPUS_OK);
 
-        let extension_data = [b'D', DRED_EXPERIMENTAL_VERSION as u8, 0];
+        let mut extension_data = vec![b'D', DRED_EXPERIMENTAL_VERSION as u8];
+        extension_data.extend_from_slice(payload);
         let extension = OpusExtensionData {
             id: DRED_EXTENSION_ID as i32,
             frame: 0,
             data: &extension_data,
             len: extension_data.len() as i32,
         };
-        let mut packet = vec![0u8; 64];
+        let mut packet = vec![0u8; 64 + payload.len()];
         let packet_capacity = packet.len() as i32;
         let packet_len = repacketizer.out_range_impl(
             0,
@@ -557,6 +565,28 @@ mod tests {
         assert!(packet_len > 0);
         packet.truncate(packet_len as usize);
         packet
+    }
+
+    /// ROP-BUG-NMI-00007: a negative `max_dred_samples` gives a negative
+    /// latent bound, which C's signed loop treats as "decode none"; a huge
+    /// one must not wrap `100 * max_dred_samples` into a negative bound.
+    #[test]
+    fn parse_bounds_latents_by_max_dred_samples() {
+        let decoder = OpusDREDDecoder {
+            model: RDOVAEDec::default(),
+            loaded: true,
+        };
+        let packet = packet_with_dred_payload(&[0xA5; 200]);
+        for max_dred_samples in [-2400, i32::MIN] {
+            let dred = decoder.parse(&packet, max_dred_samples, 8000).unwrap();
+            assert_eq!(dred.nb_latents, 0, "max_dred_samples {max_dred_samples}");
+        }
+        let full = decoder.parse(&packet, 16000, 8000).unwrap().nb_latents;
+        assert!(full > 0);
+        for max_dred_samples in [30_000_000, i32::MAX] {
+            let dred = decoder.parse(&packet, max_dred_samples, 8000).unwrap();
+            assert_eq!(dred.nb_latents, full, "max_dred_samples {max_dred_samples}");
+        }
     }
 
     #[test]
