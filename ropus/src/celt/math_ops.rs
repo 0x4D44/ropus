@@ -398,7 +398,9 @@ fn celt_exp2_frac(x: i32) -> i32 {
 
 /// Base-2 exponential approximation (Q10 input, Q16 output).
 /// Saturates to 0x7F000000 for large positive, 0 for large negative.
+/// C takes an `opus_val16` argument, so the input wraps to 16 bits first.
 pub fn celt_exp2(x: i32) -> i32 {
+    let x = x as i16 as i32;
     let integer = shr16(x, 10);
     if integer > 14 {
         return 0x7f000000;
@@ -1411,6 +1413,14 @@ mod tests {
             assert_eq!(celt_ilog2(-1), 0);
             assert_eq!(celt_ilog2(-100), 0);
             assert_eq!(celt_ilog2(i32::MIN), 0);
+        }
+
+        /// ROP-BUG-NMI-00011: C's celt_exp2 takes opus_val16, so an i32
+        /// argument wraps to 16 bits (-66000 -> -464).
+        #[test]
+        fn celt_exp2_wraps_input_to_i16() {
+            assert_eq!(celt_exp2(-66000), celt_exp2(-464));
+            assert_eq!(celt_exp2(-66000), 47868); // 2^(-464/1024) in Q16
         }
 
         /// celt_exp2 with extreme inputs to hit saturation branches.

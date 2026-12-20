@@ -2913,10 +2913,11 @@ impl OpusEncoder {
                     // L2057 `if (!st->energy_masking)`).
                     // C: HB_gain = Q15ONE - SHR32(celt_exp2(-celt_rate * QCONST16(1.f/1024, 10)), 1)
                     // QCONST16(1.f/1024, 10) = round(1/1024 * 2^10) = 1, so argument is -celt_rate
+                    // HB_gain is an opus_val16 in C: no clamp, wraps to 16 bits
+                    // (negative when celt_rate < 0).
                     if self.energy_masking.is_none() {
                         let celt_rate = total_bit_rate - self.silk_mode.bit_rate;
-                        hb_gain = Q15ONE - shr32(celt_exp2(-celt_rate), 1);
-                        hb_gain = imax(0, hb_gain);
+                        hb_gain = (Q15ONE - shr32(celt_exp2(-celt_rate), 1)) as i16 as i32;
                     }
                 } else {
                     self.silk_mode.bit_rate = total_bit_rate;

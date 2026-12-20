@@ -34,7 +34,9 @@ const SET_FORCE_MODE: c_int = 11002;
 const APP_AUDIO: c_int = 2049;
 const APP_RESTRICTED_LOWDELAY: c_int = 2051;
 const BITRATE_MAX: i32 = -1;
+const BANDWIDTH_SWB: i32 = 1104;
 const FRAMESIZE_20_MS: i32 = 5004;
+const MODE_HYBRID: i32 = 1001;
 
 /// Deterministic full-scale white noise (LCG), loud enough to push CELT VBR
 /// to its per-frame byte cap.
@@ -145,6 +147,63 @@ fn bug_00010_120ms_vbr_bitrate_max_large_buffer_matches_c() {
         lens.iter().all(|&l| l > 6 * 1200),
         "packets too small to hit the cap: {lens:?}"
     );
+}
+
+/// ROP-BUG-NMI-00011 (high rate): hybrid HB_gain uses celt_exp2 on an
+/// opus_val16 argument; celt_rate 51200..80896 wraps in C.
+#[test]
+fn bug_00011_hybrid_hb_gain_high_celt_rate_matches_c() {
+    let steps: Vec<Step> = (0..6)
+        .map(|i| Step {
+            ctls: if i == 0 {
+                vec![
+                    (SET_FORCE_MODE, MODE_HYBRID),
+                    (SET_BANDWIDTH, BANDWIDTH_SWB),
+                    (SET_VBR, 1),
+                    (SET_BITRATE, 144_000),
+                ]
+            } else {
+                vec![]
+            },
+            frame_size: 960,
+            buf_len: 1500,
+        })
+        .collect();
+    assert_encode_matches_c(48_000, 1, APP_AUDIO, &steps);
+}
+
+/// ROP-BUG-NMI-00011 (low rate): a negative celt_rate gives a negative
+/// HB_gain in C (no clamp); it is carried into the next frame's gain fade.
+#[test]
+fn bug_00011_hybrid_hb_gain_negative_celt_rate_matches_c() {
+    let mut steps: Vec<Step> = (0..3)
+        .map(|i| Step {
+            ctls: if i == 0 {
+                vec![
+                    (SET_FORCE_MODE, MODE_HYBRID),
+                    (SET_BANDWIDTH, BANDWIDTH_SWB),
+                    (SET_VBR, 1),
+                    (SET_BITRATE, 2_000),
+                ]
+            } else {
+                vec![]
+            },
+            frame_size: 960,
+            buf_len: 1500,
+        })
+        .collect();
+    for i in 0..4 {
+        steps.push(Step {
+            ctls: if i == 0 {
+                vec![(SET_BITRATE, 32_000)]
+            } else {
+                vec![]
+            },
+            frame_size: 960,
+            buf_len: 1500,
+        });
+    }
+    assert_encode_matches_c(48_000, 1, APP_AUDIO, &steps);
 }
 
 /// ROP-BUG-NMI-00030: with an expert frame duration, C accepts an input
