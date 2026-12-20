@@ -1,26 +1,25 @@
 # ROP-BUG-NMI-00028 — OpusMSDecoder decode/decode24 validate with len but decode the whole slice past len
 
-- **State:** Open
+- **State:** Fixed
 - **Priority:** Could
 - **Severity:** Low
 - **Area:** opus/multistream
 - **Raised:** 2026-12-20T12:57:49Z
 - **Discovery source:** Agent
-- **Owner:** deltic:manual
-- **Owner role:** fix
-- **Owner run:** fix-20261220T135613Z-0fea3c42
-- **Owner host:** NMI
-- **Owner branch:** task/bug-ROP-BUG-NMI-00028-run-fix-20261220T135613Z-0fea3c42
-- **Owner base:** 030d41b8c9449bf096edab187c31b077d7f1eff5
+- **Owner:** -
+- **Owner role:** -
+- **Owner run:** -
+- **Owner host:** -
+- **Owner branch:** -
+- **Owner base:** -
 - **Owner fingerprint:** -
-- **Owner since:** 2026-12-20T13:56:13Z
-- **Owner until:** 2026-12-20T17:56:13Z
-- **Owner session:** NMI/12584cbd-6407-4f5f-99c3-ee3a40a2935c (run fix-20261220T135613Z-0fea3c42)
+- **Owner since:** -
+- **Owner until:** -
 - **Verify retry after:** -
 - **Held branch:** -
 - **Legacy fixed run:** -
 - **Attempts:** fix=0, doubt=0, indeterminate=0
-- **State history:** Open (2026-12-20T12:57:49Z, raised via `deltic bugs new --land` model=claude-opus-5-5@medium)
+- **State history:** Open (2026-12-20T12:57:49Z, raised via `deltic bugs new --land` model=claude-opus-5-5@medium) -> Fixed (2026-12-20T14:09:11Z, deltic:auto role=fix run=fix-20261220T135613Z-0fea3c42 branch=task/bug-ROP-BUG-NMI-00028-run-fix-20261220T135613Z-0fea3c42 code=d4d7621c7b546f2f5187cff3e3bba8ce85384fd3 gate=manual)
 
 ## Observation
 
@@ -35,6 +34,20 @@ Evidence fingerprint: `manual:v1:opusmsdecoder-decode-decode24-validate-with-len
 
 ## Fix
 
-<unfixed — raised only>
+
+Cause: OpusMSDecoder::decode/decode24 validated the packet with len but
+passed &data[offset..] to each stream, so the last (non-self-delimited)
+stream parsed every byte to the end of the caller's slice. Stale bytes
+after the packet gave OPUS_INVALID_PACKET or different audio. C passes
+len as the packet length (opus_multistream_decoder.c).
+
+Fix: slice data to [..len] once after the len < 0 check in both decode
+paths; len greater than the slice returns OPUS_BAD_ARG.
+
+Test: test_ms_decode_bounds_last_stream_by_len decodes a packet inside a
+4000-byte stale buffer and compares with an exact-slice decode (i16 and
+24-bit), and checks len > data.len() gives OPUS_BAD_ARG.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 
 ## Notes
