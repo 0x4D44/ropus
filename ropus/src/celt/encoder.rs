@@ -2246,7 +2246,11 @@ pub fn celt_encode_with_ec(
     if let Some(e) = enc {
         celt_encode_core(st, pcm, frame_size, nb_compressed_bytes, e, false)
     } else {
-        let mut local_enc = RangeEncoder::new(compressed);
+        // C: ec_enc_init(&_enc, compressed, nbCompressedBytes) after the 1275
+        // clamp, so the raw-bit tail lands at byte nb-1, not at the buffer end.
+        let nb = nb_compressed_bytes.clamp(0, MAX_PACKET_BYTES) as usize;
+        let len = nb.min(compressed.len());
+        let mut local_enc = RangeEncoder::new(&mut compressed[..len]);
         celt_encode_core(
             st,
             pcm,
@@ -3758,6 +3762,34 @@ mod tests {
         let sum = COMB_GAINS[0][0] + 2 * COMB_GAINS[0][1] + 2 * COMB_GAINS[0][2];
         // Should be close to Q15ONE (32767)
         assert!(sum > 30000 && sum < 34000, "tapset 0 gain sum = {}", sum);
+    }
+
+    /// ROP-BUG-NMI-00018: with no caller-supplied range coder, C sizes it from
+    /// nbCompressedBytes (after the 1275 clamp), not from the buffer length.
+    /// A larger buffer must give the same frame as an exact-length one.
+    #[test]
+    fn encode_sizes_range_coder_from_nb_compressed_bytes() {
+        let pcm: Vec<i16> = (0..960)
+            .map(|i| {
+                ((i as f64 * 2.0 * std::f64::consts::PI * 1000.0 / 48000.0).sin() * 12000.0) as i16
+            })
+            .collect();
+        let mut enc_big = CeltEncoder::new(48000, 1).unwrap();
+        let mut enc_exact = CeltEncoder::new(48000, 1).unwrap();
+        let mut big = vec![0u8; 1500];
+        let mut exact = vec![0u8; 100];
+        let rb = celt_encode_with_ec(&mut enc_big, &pcm, 960, &mut big, 100, None);
+        let re = celt_encode_with_ec(&mut enc_exact, &pcm, 960, &mut exact, 100, None);
+        assert_eq!(rb, re);
+        assert_eq!(
+            &big[..100],
+            &exact[..],
+            "frame differs with a larger buffer"
+        );
+        assert!(
+            big[100..].iter().all(|&b| b == 0),
+            "wrote past nb_compressed_bytes"
+        );
     }
 
     #[test]
