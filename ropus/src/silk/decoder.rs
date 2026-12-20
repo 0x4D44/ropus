@@ -1414,45 +1414,40 @@ fn silk_plc_glue_frames(dec: &mut SilkDecoderState, frame: &mut [i16], length: u
         dec.s_plc.conc_energy = energy;
         dec.s_plc.conc_energy_shift = shift;
     } else if dec.s_plc.last_frame_lost != 0 {
-        // First good frame after loss: fade in if needed
-        let (new_energy, new_shift) = silk_sum_sqr_shift(&frame[..length]);
+        // First good frame after loss: port of C silk_PLC_glue_frames
+        // (reference/silk/PLC.c:452-486).
+        let (mut energy, energy_shift) = silk_sum_sqr_shift(&frame[..length]);
 
-        if new_energy > 0 && dec.s_plc.conc_energy > 0 {
-            // Normalize energies to same shift
-            let shift_diff = dec.s_plc.conc_energy_shift - new_shift;
-            let conc_e = if shift_diff > 0 {
-                dec.s_plc.conc_energy >> shift_diff
-            } else {
-                dec.s_plc.conc_energy << (-shift_diff)
-            };
+        // Normalize energies
+        let plc = &mut dec.s_plc;
+        if energy_shift > plc.conc_energy_shift {
+            plc.conc_energy >>= energy_shift - plc.conc_energy_shift;
+        } else if energy_shift < plc.conc_energy_shift {
+            energy >>= plc.conc_energy_shift - energy_shift;
+        }
 
-            if conc_e < new_energy {
-                // New frame louder than concealment: fade in.
-                // C: `silk_PLC_glue_frames` (reference/silk/PLC.c:477-479) —
-                // when DEEP_PLC is enabled AND the internal SILK rate is 16 kHz
-                // the fade-in loop is SKIPPED (the neural PLC already produces
-                // a continuous signal, so energy-mismatch smoothing would just
-                // attenuate the first good frame for no benefit). We must
-                // mirror that here or we apply a 2x-plus amplitude squash to
-                // the first good frame every time the conc_energy is much
-                // smaller than the new energy, which blows through tier-2 SNR.
-                //
-                // In Rust, DEEP_PLC is always enabled (no compile-time gate)
-                // so the C co-condition `#ifdef ENABLE_DEEP_PLC` is implicitly
-                // satisfied; we only need to test `fs_khz != 16`.
-                let compute_gain = dec.s_plc.fs_khz != 16;
-                if compute_gain {
-                    let gain_q16 =
-                        silk_sqrt_approx(((conc_e as i64) << 16) as i32 / imax(new_energy, 1));
-                    let mut slope_q16 =
-                        ((65536 - gain_q16) as i64 / imax(length as i32, 1) as i64) as i32;
-                    slope_q16 = shl32(slope_q16, 2); // 4x steeper
+        // Fade in the energy difference
+        if energy > plc.conc_energy {
+            let lz = silk_clz32(plc.conc_energy) - 1;
+            plc.conc_energy = shl32(plc.conc_energy, lz);
+            energy >>= imax(24 - lz, 0);
 
-                    let mut cur_gain_q16 = gain_q16;
-                    for i in 0..length {
-                        frame[i] = ((frame[i] as i32 * cur_gain_q16) >> 16) as i16;
-                        cur_gain_q16 += slope_q16;
-                        cur_gain_q16 = imin(cur_gain_q16, 65536);
+            let frac_q24 = plc.conc_energy / imax(energy, 1);
+
+            let mut gain_q16 = shl32(silk_sqrt_approx(frac_q24), 4);
+            let mut slope_q16 = silk_div32_16((1 << 16) - gain_q16, length as i32);
+            // Make slope 4x steeper to avoid missing onsets after DTX
+            slope_q16 = shl32(slope_q16, 2);
+
+            // C skips the fade at 16 kHz when DEEP_PLC is compiled in (the
+            // neural PLC already yields a continuous signal). Rust always has
+            // DEEP_PLC, so only the fs_kHz test remains.
+            if plc.fs_khz != 16 {
+                for sample in frame[..length].iter_mut() {
+                    *sample = silk_smulwb(gain_q16, *sample) as i16;
+                    gain_q16 += slope_q16;
+                    if gain_q16 > 1 << 16 {
+                        break;
                     }
                 }
             }
@@ -5639,5 +5634,59 @@ mod tests {
             let mut ctrl2 = make_ctrl(1, 16, 20);
             run_plc_burst(&mut decoder2, &mut ctrl2, 16, 2, true);
         }
+    }
+}
+
+#[cfg(test)]
+mod glue_and_overflow_regressions {
+    use super::*;
+
+    /// ROP-BUG-NMI-00015: C normalises by shifting the operand with the
+    /// smaller shift. conc 1000 @ shift 4 vs good 2000 @ shift 0 -> C compares
+    /// 2000 >> 4 = 125 against 1000 and does not fade.
+    #[test]
+    fn plc_glue_frames_normalises_like_c() {
+        let mut dec = SilkDecoderState::new();
+        dec.s_plc.fs_khz = 8;
+        dec.loss_cnt = 0;
+        dec.s_plc.last_frame_lost = 1;
+        dec.s_plc.conc_energy = 1000;
+        dec.s_plc.conc_energy_shift = 4;
+
+        let mut frame = [0i16; 80];
+        frame[..20].fill(10); // energy 2000, shift 0
+        assert_eq!(silk_sum_sqr_shift(&frame), (2000, 0));
+        let before = frame;
+
+        silk_plc_glue_frames(&mut dec, &mut frame, 80);
+        assert_eq!(frame, before, "first good frame must not be faded");
+        assert_eq!(dec.s_plc.last_frame_lost, 0);
+    }
+
+    /// ROP-BUG-NMI-00015: fade gain follows C's frac_Q24 / SQRT_APPROX << 4
+    /// and the loop stops once the gain passes unity.
+    #[test]
+    fn plc_glue_frames_fade_matches_c_formula() {
+        let mut dec = SilkDecoderState::new();
+        dec.s_plc.fs_khz = 8;
+        dec.s_plc.last_frame_lost = 1;
+        dec.s_plc.conc_energy = 500;
+        dec.s_plc.conc_energy_shift = 0;
+        let mut frame = [0i16; 80];
+        frame[..20].fill(10); // energy 2000, shift 0
+        frame[79] = 1000; // past the break point, untouched
+        let (energy, _) = silk_sum_sqr_shift(&frame);
+
+        // C arithmetic, step by step.
+        let lz = silk_clz32(500) - 1;
+        let conc = 500 << lz;
+        let e = energy >> imax(24 - lz, 0);
+        let gain0 = silk_sqrt_approx(conc / e) << 4;
+        let slope = (((1 << 16) - gain0) / 80) << 2;
+
+        silk_plc_glue_frames(&mut dec, &mut frame, 80);
+        assert_eq!(frame[0], ((gain0 as i64 * 10) >> 16) as i16);
+        assert_eq!(frame[1], (((gain0 + slope) as i64 * 10) >> 16) as i16);
+        assert_eq!(frame[79], 1000, "fade must stop once gain exceeds 1.0");
     }
 }
