@@ -6,15 +6,16 @@
 - **Area:** api
 - **Raised:** 2026-12-20T12:55:59Z
 - **Discovery source:** Agent
-- **Owner:** -
-- **Owner role:** -
-- **Owner run:** -
-- **Owner host:** -
-- **Owner branch:** -
-- **Owner base:** -
-- **Owner fingerprint:** -
-- **Owner since:** -
-- **Owner until:** -
+- **Owner:** deltic:manual
+- **Owner role:** verify
+- **Owner run:** verify-20261220T223719Z-9e7df406
+- **Owner host:** NMI
+- **Owner branch:** task/bug-ROP-BUG-NMI-00021-run-verify-20261220T223719Z-9e7df406
+- **Owner base:** 3a6c4ddc2c65e45d3a1b6323aef82551442567ae
+- **Owner fingerprint:** sha256:737a6209fadc8665b1d0df396b33f54c60523bc7fbb6b8918406b21086914820
+- **Owner since:** 2026-12-20T22:37:19Z
+- **Owner until:** 2026-12-21T02:37:19Z
+- **Owner session:** NMI/12584cbd-6407-4f5f-99c3-ee3a40a2935c (run verify-20261220T223719Z-9e7df406)
 - **Verify retry after:** -
 - **Held branch:** -
 - **Legacy fixed run:** -
