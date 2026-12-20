@@ -1,0 +1,39 @@
+# ROP-BUG-NMI-00019 — CELT decoder set_start_band accepts nb_ebands (21); C rejects value >= nbEBands
+
+- **State:** Open
+- **Priority:** Could
+- **Severity:** Low
+- **Area:** celt/decoder
+- **Raised:** 2026-12-20T12:55:32Z
+- **Discovery source:** Agent
+- **Owner:** -
+- **Owner role:** -
+- **Owner run:** -
+- **Owner host:** -
+- **Owner branch:** -
+- **Owner base:** -
+- **Owner fingerprint:** -
+- **Owner since:** -
+- **Owner until:** -
+- **Verify retry after:** -
+- **Held branch:** -
+- **Legacy fixed run:** -
+- **Attempts:** fix=0, doubt=0, indeterminate=0
+- **State history:** Open (2026-12-20T12:55:32Z, raised via `deltic bugs new --land` model=claude-opus-5-5@medium)
+
+## Observation
+
+Found by code review (2026-12-20, CR pass across ropus/); confirmed by reading the Rust and the pinned C reference (788cc89c). Not run.
+
+ropus/src/celt/decoder.rs:2100 `if band < 0 || band > self.mode.nb_ebands`; C celt_decoder.c:1752 `if (value<0 || value>=st->mode->nbEBands) goto bad_arg;`. The encoder's SetStartBand already uses >=.
+Trigger: dec.set_start_band(21) returns Ok where C returns OPUS_BAD_ARG; decoding then runs with every band loop empty (no panic).
+Fix: use >=; add a case to ctl_error_paths_and_sticky_error_clear.
+
+Evidence fingerprint: `manual:v1:celt-decoder-set-start-band-accepts-nb-ebands-2-a69d3885e5aa84f0`
+
+
+## Fix
+
+<unfixed — raised only>
+
+## Notes
