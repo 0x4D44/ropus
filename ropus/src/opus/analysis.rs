@@ -688,7 +688,10 @@ impl TonalityAnalysisState {
     /// its logical zero value, so `write_bytes(..., 0, ...)` produces the
     /// same observable state as [`Self::new()`].
     pub fn try_new_boxed() -> Result<Box<Self>, ()> {
-        crate::allocation::try_box_zeroed()
+        // SAFETY: every field is an integer, float or array of the
+        // `#[repr(C)]` POD `AnalysisInfo`, so all-zero bytes are a valid
+        // `Self` (see above).
+        unsafe { crate::allocation::try_box_zeroed() }
     }
 
     /// Infallible compatibility wrapper for callers outside fallible C API
