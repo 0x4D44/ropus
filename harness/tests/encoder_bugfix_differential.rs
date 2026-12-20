@@ -31,8 +31,10 @@ const SET_BANDWIDTH: c_int = 4008;
 const SET_EXPERT_FRAME_DURATION: c_int = 4040;
 const SET_FORCE_MODE: c_int = 11002;
 
+const APP_AUDIO: c_int = 2049;
 const APP_RESTRICTED_LOWDELAY: c_int = 2051;
 const BITRATE_MAX: i32 = -1;
+const FRAMESIZE_20_MS: i32 = 5004;
 
 /// Deterministic full-scale white noise (LCG), loud enough to push CELT VBR
 /// to its per-frame byte cap.
@@ -142,5 +144,28 @@ fn bug_00010_120ms_vbr_bitrate_max_large_buffer_matches_c() {
     assert!(
         lens.iter().all(|&l| l > 6 * 1200),
         "packets too small to hit the cap: {lens:?}"
+    );
+}
+
+/// ROP-BUG-NMI-00030: with an expert frame duration, C accepts an input
+/// frame_size above 120 ms and encodes the selected duration.
+#[test]
+fn bug_00030_expert_duration_accepts_frame_size_above_120ms() {
+    let steps = vec![
+        Step {
+            ctls: vec![(SET_EXPERT_FRAME_DURATION, FRAMESIZE_20_MS)],
+            frame_size: 11_520,
+            buf_len: 1500,
+        },
+        Step {
+            ctls: vec![],
+            frame_size: 11_520,
+            buf_len: 1500,
+        },
+    ];
+    let lens = assert_encode_matches_c(48_000, 1, APP_AUDIO, &steps);
+    assert!(
+        lens.iter().all(|&l| l > 0),
+        "C rejected the frame: {lens:?}"
     );
 }

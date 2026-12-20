@@ -426,7 +426,10 @@ pub(crate) fn frame_size_select(frame_size: i32, variable_duration: i32, fs: i32
     let Some(max_frame_size) = max_frame_size(fs) else {
         return -1;
     };
-    if frame_size < fs / 400 || frame_size > max_frame_size {
+    // C has no upper bound on the input frame_size: an expert duration may
+    // select a shorter frame from a longer buffer. The selected size is
+    // bounded below.
+    if frame_size < fs / 400 {
         return -1;
     }
     let new_size = if variable_duration == OPUS_FRAMESIZE_ARG {
@@ -1694,13 +1697,10 @@ impl OpusEncoder {
         // which takes the pre-`frame_size_select` value — matches C
         // `opus_encoder.c:2666-2668`.
         let analysis_frame_size = frame_size;
-        let Some(max_frame_size) = max_frame_size(self.fs) else {
-            return Err(OPUS_BAD_ARG);
-        };
         let Some(input_samples) = checked_sample_count(frame_size, self.channels) else {
             return Err(OPUS_BAD_ARG);
         };
-        if frame_size > max_frame_size || pcm.len() < input_samples {
+        if pcm.len() < input_samples {
             return Err(OPUS_BAD_ARG);
         }
         let frame_size = frame_size_select(frame_size, self.variable_duration, self.fs);
@@ -1740,13 +1740,10 @@ impl OpusEncoder {
         max_data_bytes: i32,
     ) -> Result<i32, i32> {
         let analysis_frame_size = frame_size;
-        let Some(max_frame_size) = max_frame_size(self.fs) else {
-            return Err(OPUS_BAD_ARG);
-        };
         let Some(input_samples) = checked_sample_count(frame_size, self.channels) else {
             return Err(OPUS_BAD_ARG);
         };
-        if frame_size > max_frame_size || pcm.len() < input_samples {
+        if pcm.len() < input_samples {
             return Err(OPUS_BAD_ARG);
         }
         let frame_size = frame_size_select(frame_size, self.variable_duration, self.fs);
@@ -4363,6 +4360,9 @@ mod tests {
         assert_eq!(frame_size_select(5760, OPUS_FRAMESIZE_120_MS, 48000), 5760);
         // Invalid: requested size > input
         assert_eq!(frame_size_select(480, OPUS_FRAMESIZE_20_MS, 48000), -1);
+        // ROP-BUG-NMI-00030: no upper bound on the input with an expert duration.
+        assert_eq!(frame_size_select(11520, OPUS_FRAMESIZE_20_MS, 48000), 960);
+        assert_eq!(frame_size_select(11520, OPUS_FRAMESIZE_ARG, 48000), -1);
         // Invalid duration selector.
         assert_eq!(frame_size_select(960, 4999, 48000), -1);
     }
