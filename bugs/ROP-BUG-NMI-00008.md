@@ -1,26 +1,25 @@
 # ROP-BUG-NMI-00008 — OpusEncoder::reset leaves prev_channels, dred_duration and energy_masking set where C clears them
 
-- **State:** Open
+- **State:** Fixed
 - **Priority:** Should
 - **Severity:** Medium
 - **Area:** opus/encoder
 - **Raised:** 2026-12-20T12:51:32Z
 - **Discovery source:** Agent
-- **Owner:** deltic:manual
-- **Owner role:** fix
-- **Owner run:** fix-20261220T135850Z-80721128
-- **Owner host:** NMI
-- **Owner branch:** task/bug-ROP-BUG-NMI-00008-run-fix-20261220T135850Z-80721128
-- **Owner base:** 7a0e40e00201c619ad9be0e759a7dab604b2f7e0
+- **Owner:** -
+- **Owner role:** -
+- **Owner run:** -
+- **Owner host:** -
+- **Owner branch:** -
+- **Owner base:** -
 - **Owner fingerprint:** -
-- **Owner since:** 2026-12-20T13:58:50Z
-- **Owner until:** 2026-12-20T17:58:50Z
-- **Owner session:** NMI/12584cbd-6407-4f5f-99c3-ee3a40a2935c (run fix-20261220T135850Z-80721128)
+- **Owner since:** -
+- **Owner until:** -
 - **Verify retry after:** -
 - **Held branch:** -
 - **Legacy fixed run:** -
 - **Attempts:** fix=0, doubt=0, indeterminate=0
-- **State history:** Open (2026-12-20T12:51:32Z, raised via `deltic bugs new --land` model=claude-opus-5-5@medium)
+- **State history:** Open (2026-12-20T12:51:32Z, raised via `deltic bugs new --land` model=claude-opus-5-5@medium) -> Fixed (2026-12-20T14:15:35Z, deltic:auto role=fix run=fix-20261220T135850Z-80721128 branch=task/bug-ROP-BUG-NMI-00008-run-fix-20261220T135850Z-80721128 code=ea6e237373215edd8f4959ec962aec4ae40640fe gate=manual)
 
 ## Observation
 
@@ -41,7 +40,22 @@ Evidence fingerprint: `manual:v1:opusencoder-reset-leaves-prev-channels-dred-dur
 
 ## Fix
 
-<unfixed — raised only>
+
+Cause: OpusEncoder::reset set prev_channels = channels and left
+dred_duration/dred_q0/dred_d_q/dred_qmax/dred_target_chunks and
+energy_masking untouched; CeltEncoder::reset left energy_mask set. C
+OPUS_RESET_STATE OPUS_CLEARs from OPUS_ENCODER_RESET_START (and CELT from
+ENCODER_RESET_START), zeroing all of them. A stale prev_channels == 2 sent a
+forced-mono encode after reset down the stereo->mono transition path,
+setting the TOC stereo bit.
+
+Fix: zero those fields in OpusEncoder::reset and clear energy_mask in
+CeltEncoder::reset, matching C.
+
+Regression test: opus::encoder::tests::
+test_reset_clears_prev_channels_dred_and_energy_masking.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 
 ## Notes
 
