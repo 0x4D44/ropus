@@ -1,26 +1,25 @@
 # ROP-BUG-NMI-00006 — FARGAN panics (pitch_buf index 256) when a pitch feature decodes to period 0, reachable via fec_add
 
-- **State:** Open
+- **State:** Fixed
 - **Priority:** Should
 - **Severity:** Low
 - **Area:** dnn/fargan
 - **Raised:** 2026-12-20T12:51:09Z
 - **Discovery source:** Agent
-- **Owner:** deltic:manual
-- **Owner role:** fix
-- **Owner run:** fix-20261220T135802Z-b6160f97
-- **Owner host:** NMI
-- **Owner branch:** task/bug-ROP-BUG-NMI-00006-run-fix-20261220T135802Z-b6160f97
-- **Owner base:** 02337d2e2c7586d087d6b1ad23353be99e6d3869
+- **Owner:** -
+- **Owner role:** -
+- **Owner run:** -
+- **Owner host:** -
+- **Owner branch:** -
+- **Owner base:** -
 - **Owner fingerprint:** -
-- **Owner since:** 2026-12-20T13:58:02Z
-- **Owner until:** 2026-12-20T17:58:02Z
-- **Owner session:** NMI/12584cbd-6407-4f5f-99c3-ee3a40a2935c (run fix-20261220T135802Z-b6160f97)
+- **Owner since:** -
+- **Owner until:** -
 - **Verify retry after:** -
 - **Held branch:** -
 - **Legacy fixed run:** -
 - **Attempts:** fix=0, doubt=0, indeterminate=0
-- **State history:** Open (2026-12-20T12:51:09Z, raised via `deltic bugs new --land` model=claude-opus-5-5@medium)
+- **State history:** Open (2026-12-20T12:51:09Z, raised via `deltic bugs new --land` model=claude-opus-5-5@medium) -> Fixed (2026-12-20T14:14:23Z, deltic:auto role=fix run=fix-20261220T135802Z-b6160f97 branch=task/bug-ROP-BUG-NMI-00006-run-fix-20261220T135802Z-b6160f97 code=43f535db606c93ea964a7887c760cf3e9e70952d gate=manual)
 
 ## Observation
 
@@ -35,6 +34,23 @@ Evidence fingerprint: `manual:v1:fargan-panics-pitch-buf-index-256-when-a-pitch-
 
 ## Fix
 
-<unfixed — raised only>
+
+Cause: decode_pitch_period returned floor(0.5 + 256/2^(feat+1.5)) with
+no lower bound. A caller-supplied pitch feature > 7.5 (or NaN, since
+NaN as i32 == 0), reachable through OpusDecoder::fec_add, decoded to
+period 0; run_fargan_subframe's wrap (pos -= period) then never moved
+pos off PITCH_MAX_PERIOD and indexed pitch_buf[256] on a 256-element
+buffer. C has the same code and reads out of bounds.
+
+Fix: clamp the decoded period to >= 1. Valid features decode to
+32..256, so normal output (and C parity) is unchanged.
+
+Test: dnn::fargan::tests::test_synthesize_with_zero_period_feature_does_not_panic
+(feature 10.0 and NaN, two synthesize calls). Before the fix it panicked
+with "index out of bounds: the len is 256 but the index is 256" at
+fargan.rs run_fargan_subframe; it passes after.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Deltic-Lane-Tip: 3c9b58f698dfbb1bc7fe0dfc51df9538fe62b2f9
 
 ## Notes
