@@ -507,14 +507,16 @@ pub fn init_fargan(arrays: &[WeightArray]) -> Result<FarganModel, ()> {
 /// Decode pitch period from feature vector.
 ///
 /// Uses double precision to match C: `(int)floor(.5 + 256./pow(2., ...))`.
-/// Returns a period in approximately [32, 256].
+/// Returns a period in approximately [32, 256] for valid features. Floored at
+/// 1: a caller-supplied pitch feature > 7.5 (or NaN) would decode to 0, which
+/// C reads out of bounds with and run_fargan_subframe would panic on.
 fn decode_pitch_period(features: &[f32]) -> i32 {
     let feat = features[NB_BANDS] as f64;
     // C: floor(.5 + 256./pow(2.f, ((1./60.)*((features[NB_BANDS]+1.5)*60))))
     // Note: C's pow() takes double; 256. and .5 are double literals.
     let exponent = (1.0f64 / 60.0) * ((feat + 1.5) * 60.0);
     let period = (0.5 + 256.0 / 2.0f64.powf(exponent)).floor();
-    period as i32
+    (period as i32).max(1)
 }
 
 /// Compute conditioning vector from features and pitch period.
@@ -1407,6 +1409,31 @@ mod tests {
         let mut pcm_i16 = [0i16; LPCNET_FRAME_SIZE];
         st.synthesize_int(&mut pcm_i16, &features);
         assert!(pcm_i16.iter().all(|&x| x == 0));
+    }
+
+    // ROP-BUG-NMI-00006: a pitch feature that decodes to period 0 (> 7.5, or
+    // NaN) must not index pitch_buf[PITCH_MAX_PERIOD].
+    #[test]
+    fn test_synthesize_with_zero_period_feature_does_not_panic() {
+        for feat in [10.0f32, f32::NAN] {
+            let mut st = FarganState::new(&valid_zero_weight_arrays()).expect("zero model");
+            st.cont(
+                &vec![0.0f32; FARGAN_CONT_SAMPLES],
+                &vec![0.0f32; 5 * NB_FEATURES],
+            );
+            let mut features = [0.0f32; NB_FEATURES];
+            features[NB_BANDS] = feat;
+            let mut pcm = [0.0f32; FARGAN_FRAME_SIZE];
+            // The first call stores the period; the second runs subframes with it.
+            st.synthesize(&mut pcm, &features);
+            st.synthesize(&mut pcm, &features);
+            assert!(pcm.iter().all(|x| x.is_finite()));
+            assert!(
+                st.last_period >= 1,
+                "feature {feat} gave period {}",
+                st.last_period
+            );
+        }
     }
 
     // --- Coverage additions: continuation, synthesis edge cases ---
