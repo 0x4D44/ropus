@@ -1,26 +1,25 @@
 # ROP-BUG-NMI-00021 — api::Decoder::decode with an empty packet conceals the whole output buffer (e.g. 120 ms)
 
-- **State:** Open
+- **State:** Fixed
 - **Priority:** Should
 - **Severity:** Medium
 - **Area:** api
 - **Raised:** 2026-12-20T12:55:59Z
 - **Discovery source:** Agent
-- **Owner:** deltic:manual
-- **Owner role:** fix
-- **Owner run:** fix-20261220T205903Z-ba8d9972
-- **Owner host:** NMI
-- **Owner branch:** task/bug-ROP-BUG-NMI-00021-run-fix-20261220T205903Z-ba8d9972
-- **Owner base:** cbdfd58ba5011468bd7722b905a2d84bf443564d
+- **Owner:** -
+- **Owner role:** -
+- **Owner run:** -
+- **Owner host:** -
+- **Owner branch:** -
+- **Owner base:** -
 - **Owner fingerprint:** -
-- **Owner since:** 2026-12-20T20:59:03Z
-- **Owner until:** 2026-12-21T00:59:03Z
-- **Owner session:** NMI/12584cbd-6407-4f5f-99c3-ee3a40a2935c (run fix-20261220T205903Z-ba8d9972)
+- **Owner since:** -
+- **Owner until:** -
 - **Verify retry after:** -
 - **Held branch:** -
 - **Legacy fixed run:** -
 - **Attempts:** fix=0, doubt=0, indeterminate=0
-- **State history:** Open (2026-12-20T12:55:59Z, raised via `deltic bugs new --land` model=claude-opus-5-5@medium)
+- **State history:** Open (2026-12-20T12:55:59Z, raised via `deltic bugs new --land` model=claude-opus-5-5@medium) -> Fixed (2026-12-20T21:34:01Z, deltic:auto role=fix run=fix-20261220T205903Z-ba8d9972 branch=task/bug-ROP-BUG-NMI-00021-run-fix-20261220T205903Z-ba8d9972 code=3a079691ad8fdac2034ec190d3380913e75c133f gate=manual)
 
 ## Observation
 
@@ -35,6 +34,19 @@ Evidence fingerprint: `manual:v1:api-decoder-decode-with-an-empty-packet-conceal
 
 ## Fix
 
-<unfixed — raised only>
+
+An empty packet to Decoder::decode/decode_float now conceals one frame of
+the last decoded packet's duration (C's last_packet_duration, the
+frame_size libopus callers pass for PLC), or 20 ms before any packet,
+capped by the output capacity. Previously it concealed the whole buffer
+(120 ms with the documented 5760-sample buffer).
+
+ropus-tools-core's PLC path now loops until the lost packet's duration
+is covered, since one call may conceal less than that.
+
+Test: api::tests::plc_conceals_last_packet_duration_not_buffer_capacity,
+api::tests::plc_before_any_packet_conceals_20ms.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 
 ## Notes
