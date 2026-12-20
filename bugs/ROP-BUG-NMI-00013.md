@@ -1,26 +1,25 @@
 # ROP-BUG-NMI-00013 — SILK stereo decode on lost/FEC frames ignores C has_side and prev_decode_only_middle rules
 
-- **State:** Open
+- **State:** Fixed
 - **Priority:** Should
 - **Severity:** High
 - **Area:** silk/decoder
 - **Raised:** 2026-12-20T12:54:08Z
 - **Discovery source:** Agent
-- **Owner:** deltic:manual
-- **Owner role:** fix
-- **Owner run:** fix-20261220T135612Z-9b77ba8f
-- **Owner host:** NMI
-- **Owner branch:** task/bug-ROP-BUG-NMI-00013-run-fix-20261220T135612Z-9b77ba8f
-- **Owner base:** 030d41b8c9449bf096edab187c31b077d7f1eff5
+- **Owner:** -
+- **Owner role:** -
+- **Owner run:** -
+- **Owner host:** -
+- **Owner branch:** -
+- **Owner base:** -
 - **Owner fingerprint:** -
-- **Owner since:** 2026-12-20T13:56:12Z
-- **Owner until:** 2026-12-20T17:56:12Z
-- **Owner session:** NMI/12584cbd-6407-4f5f-99c3-ee3a40a2935c (run fix-20261220T135612Z-9b77ba8f)
+- **Owner since:** -
+- **Owner until:** -
 - **Verify retry after:** -
 - **Held branch:** -
 - **Legacy fixed run:** -
 - **Attempts:** fix=0, doubt=0, indeterminate=0
-- **State history:** Open (2026-12-20T12:54:08Z, raised via `deltic bugs new --land` model=claude-opus-5-5@medium)
+- **State history:** Open (2026-12-20T12:54:08Z, raised via `deltic bugs new --land` model=claude-opus-5-5@medium) -> Fixed (2026-12-20T15:06:58Z, deltic:auto role=fix run=fix-20261220T135612Z-9b77ba8f branch=task/bug-ROP-BUG-NMI-00013-run-fix-20261220T135612Z-9b77ba8f code=da457eae4c545e16d16e475b1710aa976df93980 gate=manual)
 
 ## Observation
 
@@ -42,6 +41,25 @@ Evidence fingerprint: `manual:v1:silk-stereo-decode-on-lost-fec-frames-ignores-c
 
 ## Fix
 
-<unfixed — raised only>
+
+Cause: silk_decode decided whether to decode the side channel with
+`n == 0 || !decode_only_middle` on every frame, and set
+prev_decode_only_middle unconditionally. C dec_API.c computes has_side:
+on a normal frame !decode_only_middle; on a lost or FEC frame
+!prev_decode_only_middle, or the side LBRR flag on an LBRR decode. C also
+updates prev_decode_only_middle only when the frame was not lost. So after
+a mid-only frame, a lost frame concealed the side channel from stale state
+(C zeroes it), and the following normal frame skipped the side reset.
+
+Fix: compute has_side as C does and gate the side decode on it; move the
+prev_decode_only_middle update into the not-lost branch.
+
+Test: test_silk_decode_lost_after_mid_only_skips_side_and_keeps_flag
+(fails before the fix: side loss_cnt 2, expected 1). The existing
+test_silk_decode_stereo_transition_resets_side_channel_state asserted the
+old flag clearing on a lost frame; it now asserts C's behaviour (flag kept,
+side not concealed, so lag_prev stays at the reset value 100).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 
 ## Notes
