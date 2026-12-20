@@ -1214,9 +1214,8 @@ fn test_multistream_getters_rld_10ms() {
 
     assert_ms_getters_match(&format!("{label}/init"), &rust_enc, c_enc);
 
-    // Encoding stays on an explicit bitrate: with OPUS_AUTO, C picks the
-    // surround bandwidth from the raw sentinel while Rust uses the allocated
-    // rate sum, so the packets differ.
+    // Explicit bitrate here; OPUS_AUTO is covered by
+    // test_multistream_surround_opus_auto_bitrate.
     let bitrate = 64_000 * channels;
     let _ = rust_enc.set_bitrate(bitrate);
     unsafe { opus_multistream_encoder_ctl(c_enc, OPUS_SET_BITRATE_REQUEST, bitrate) };
@@ -1252,6 +1251,73 @@ fn test_multistream_getters_rld_10ms() {
     }
 
     unsafe { opus_multistream_encoder_destroy(c_enc) };
+}
+
+/// ROP-BUG-NMI-00001: surround encoder left at OPUS_AUTO bitrate. C picks the
+/// per-stream bandwidth from the raw `bitrate_bps` sentinel; Rust must too.
+#[test]
+fn test_multistream_surround_opus_auto_bitrate() {
+    let sr: i32 = 48_000;
+    let channels: i32 = 6;
+    for (application, frame_size) in [
+        (OPUS_APPLICATION_RESTRICTED_LOWDELAY, 480),
+        (OPUS_APPLICATION_RESTRICTED_LOWDELAY, 960),
+    ] {
+        let label = format!("ms/surround-6ch-auto-app{application}-fs{frame_size}");
+        let (mut rust_enc, streams, _, _) =
+            OpusMSEncoder::new_surround(sr, channels, 1, application)
+                .unwrap_or_else(|e| panic!("[{label}] Rust new_surround failed: {e}"));
+        let c_enc = unsafe {
+            let mut err: c_int = 0;
+            let mut cs: c_int = 0;
+            let mut cc: c_int = 0;
+            let mut cm = vec![0u8; channels as usize];
+            let enc = opus_multistream_surround_encoder_create(
+                sr,
+                channels,
+                1,
+                &mut cs,
+                &mut cc,
+                cm.as_mut_ptr(),
+                application,
+                &mut err,
+            );
+            assert!(
+                !enc.is_null() && err == 0,
+                "[{label}] C surround_create err={err}"
+            );
+            enc
+        };
+
+        let pcm = patterned_pcm_nch(frame_size as usize * 4, channels as usize, 71, 2);
+        let frame_samples = frame_size as usize * channels as usize;
+        let max_packet = (4000 * streams) as usize;
+        for (f, frame) in pcm.chunks_exact(frame_samples).enumerate() {
+            let mut rust_buf = vec![0u8; max_packet];
+            let n = rust_enc
+                .encode(frame, frame_size, &mut rust_buf, max_packet as i32)
+                .unwrap_or_else(|e| panic!("[{label}/frame{f}] Rust MS encode failed: {e}"));
+            rust_buf.truncate(n as usize);
+            let c_packet = unsafe {
+                let mut buf = vec![0u8; max_packet];
+                let m = opus_multistream_encode(
+                    c_enc,
+                    frame.as_ptr(),
+                    frame_size,
+                    buf.as_mut_ptr(),
+                    max_packet as i32,
+                );
+                assert!(m > 0, "[{label}/frame{f}] C MS encode returned {m}");
+                buf.truncate(m as usize);
+                buf
+            };
+            assert_eq!(
+                rust_buf, c_packet,
+                "[{label}/frame{f}] compressed bytes mismatch"
+            );
+        }
+        unsafe { opus_multistream_encoder_destroy(c_enc) };
+    }
 }
 
 // ---------------------------------------------------------------------------

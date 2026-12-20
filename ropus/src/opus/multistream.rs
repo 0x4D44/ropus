@@ -1061,13 +1061,9 @@ impl OpusMSEncoder {
             enc.set_bitrate(bitrates[s]);
 
             if self.mapping_type == MappingType::Surround {
-                let equiv_rate =
-                    if self.bitrate_bps == OPUS_AUTO || self.bitrate_bps == OPUS_BITRATE_MAX {
-                        bitrates.iter().sum::<i32>()
-                    } else {
-                        self.bitrate_bps
-                    };
-                let mut adj_rate = equiv_rate;
+                // C uses the raw `bitrate_bps`, sentinels (OPUS_AUTO,
+                // OPUS_BITRATE_MAX) included, not the allocated rate sum.
+                let mut adj_rate = self.bitrate_bps;
                 if frame_size * 50 < fs {
                     adj_rate -= 60 * (fs / frame_size - 50) * self.layout.nb_channels;
                 }
