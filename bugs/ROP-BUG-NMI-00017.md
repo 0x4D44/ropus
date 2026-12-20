@@ -1,26 +1,25 @@
 # ROP-BUG-NMI-00017 — Hybrid decode runs CELT instead of PLC when redundancy leaves CELT len <= 1 (C conceals)
 
-- **State:** Open
+- **State:** Fixed
 - **Priority:** Could
 - **Severity:** Low
 - **Area:** celt/decoder
 - **Raised:** 2026-12-20T12:55:09Z
 - **Discovery source:** Agent
-- **Owner:** deltic:manual
-- **Owner role:** fix
-- **Owner run:** fix-20261220T135614Z-ac7b80bd
-- **Owner host:** NMI
-- **Owner branch:** task/bug-ROP-BUG-NMI-00017-run-fix-20261220T135614Z-ac7b80bd
-- **Owner base:** 030d41b8c9449bf096edab187c31b077d7f1eff5
+- **Owner:** -
+- **Owner role:** -
+- **Owner run:** -
+- **Owner host:** -
+- **Owner branch:** -
+- **Owner base:** -
 - **Owner fingerprint:** -
-- **Owner since:** 2026-12-20T13:56:14Z
-- **Owner until:** 2026-12-20T17:56:14Z
-- **Owner session:** NMI/12584cbd-6407-4f5f-99c3-ee3a40a2935c (run fix-20261220T135614Z-ac7b80bd)
+- **Owner since:** -
+- **Owner until:** -
 - **Verify retry after:** -
 - **Held branch:** -
 - **Legacy fixed run:** -
 - **Attempts:** fix=0, doubt=0, indeterminate=0
-- **State history:** Open (2026-12-20T12:55:09Z, raised via `deltic bugs new --land` model=claude-opus-5-5@medium)
+- **State history:** Open (2026-12-20T12:55:09Z, raised via `deltic bugs new --land` model=claude-opus-5-5@medium) -> Fixed (2026-12-20T15:24:13Z, deltic:auto role=fix run=fix-20261220T135614Z-ac7b80bd branch=task/bug-ROP-BUG-NMI-00017-run-fix-20261220T135614Z-ac7b80bd code=ce24ef529c9d01114525928c373624b2153acd68 gate=manual)
 
 ## Observation
 
@@ -36,6 +35,21 @@ Evidence fingerprint: `manual:v1:hybrid-decode-runs-celt-instead-of-plc-when-red
 
 ## Fix
 
-<unfixed — raised only>
+
+Cause: opus decode_frame passed the whole frame slice to the CELT decoder,
+whose loss test reads the slice length. C passes the length left after
+redundancy (opus_decoder.c:606), so when the redundancy sanity branch sets
+len = 0, C conceals CELT while ropus decoded the CELT layer from the range
+coder.
+
+Fix: pass data[..len] (the post-redundancy length) to decode_with_ec, as C
+does. CELT's bit budget still comes from the range decoder storage.
+
+Regression test: harness c_ref_differential
+test_hybrid_redundancy_sanity_branch_conceals_celt_like_c decodes a 60-byte
+truncated hybrid FB stereo packet that hits the sanity branch and compares
+PCM with C (failed at sample 13 before the fix).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 
 ## Notes
