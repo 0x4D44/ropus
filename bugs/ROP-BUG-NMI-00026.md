@@ -1,26 +1,25 @@
 # ROP-BUG-NMI-00026 — Projection encoder runs tonality analysis on the mixed signal; C analyses the raw input
 
-- **State:** Open
+- **State:** Fixed
 - **Priority:** Should
 - **Severity:** Medium
 - **Area:** opus/multistream
 - **Raised:** 2026-12-20T12:57:21Z
 - **Discovery source:** Agent
-- **Owner:** deltic:manual
-- **Owner role:** fix
-- **Owner run:** fix-20261220T135821Z-05b72266
-- **Owner host:** NMI
-- **Owner branch:** task/bug-ROP-BUG-NMI-00026-run-fix-20261220T135821Z-05b72266
-- **Owner base:** 71a2ad9541346327625caa015ffed9ec3aed23fc
+- **Owner:** -
+- **Owner role:** -
+- **Owner run:** -
+- **Owner host:** -
+- **Owner branch:** -
+- **Owner base:** -
 - **Owner fingerprint:** -
-- **Owner since:** 2026-12-20T13:58:21Z
-- **Owner until:** 2026-12-20T17:58:21Z
-- **Owner session:** NMI/12584cbd-6407-4f5f-99c3-ee3a40a2935c (run fix-20261220T135821Z-05b72266)
+- **Owner since:** -
+- **Owner until:** -
 - **Verify retry after:** -
 - **Held branch:** -
 - **Legacy fixed run:** -
 - **Attempts:** fix=0, doubt=0, indeterminate=0
-- **State history:** Open (2026-12-20T12:57:21Z, raised via `deltic bugs new --land` model=claude-opus-5-5@medium)
+- **State history:** Open (2026-12-20T12:57:21Z, raised via `deltic bugs new --land` model=claude-opus-5-5@medium) -> Fixed (2026-12-20T15:01:42Z, deltic:auto role=fix run=fix-20261220T135821Z-05b72266 branch=task/bug-ROP-BUG-NMI-00026-run-fix-20261220T135821Z-05b72266 code=984c32e34f36a939a6434812e25a93aa24181046 gate=manual)
 
 ## Observation
 
@@ -35,6 +34,23 @@ Evidence fingerprint: `manual:v1:projection-encoder-runs-tonality-analysis-on-th
 
 ## Fix
 
-<unfixed — raised only>
+
+Cause: OpusProjectionEncoder::encode mixed the input into stream
+channels and then called OpusMSEncoder::encode on the mixed buffer, so
+the tonality analysis (complexity >= 10) saw the mixed signal. C
+opus_projection_encode mixes only inside the copy callback and passes
+the raw pcm to run_analysis, with the caller's frame_size.
+
+Fix: encode_native takes a separate analysis source. The plain
+multistream path passes pcm for both; projection passes the mixed
+buffer for coding and the raw pcm and raw frame_size for analysis.
+
+Test: harness c_ref_differential_param_grid
+test_projection_foa_cx10_matches_c, a new FOA projection differential
+at complexity 10 (failed with "[proj/foa-cx10/frame1] compressed bytes
+mismatch" before the fix).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Deltic-Lane-Tip: 6f9ce403023ebce697d18d4788da960b5a42d810
 
 ## Notes
