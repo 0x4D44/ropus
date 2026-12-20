@@ -1065,7 +1065,8 @@ fn silk_decode_core(
                 }
 
                 // Combine: res = exc + LTP_pred << 1
-                res_q14[i] = dec.exc_q14[exc_offset + i] + shl32(ltp_pred_q13, 1);
+                // C: silk_ADD_LSHIFT32 (decode_core.c:193), which wraps.
+                res_q14[i] = dec.exc_q14[exc_offset + i].wrapping_add(shl32(ltp_pred_q13, 1));
                 // Update sLTP state
                 if s_ltp_buf_idx < s_ltp_q15.len() {
                     s_ltp_q15[s_ltp_buf_idx] = shl32(res_q14[i], 1);
@@ -1354,7 +1355,11 @@ fn silk_plc_conceal(dec: &mut SilkDecoderState, frame: &mut [i16]) {
             }
 
             // Combine: LTP_pred + rand_noise * rand_scale
-            let exc = shl32(ltp_pred, 2) + ((rand_val as i64 * rand_scale_q14 as i64 >> 14) as i32);
+            // C (PLC.c:348): silk_LSHIFT32(silk_SMLAWB(LTP_pred_Q12, rand, rand_scale_Q14), 2)
+            let exc = shl32(
+                ltp_pred.wrapping_add(silk_smulwb_i32(rand_val, rand_scale_q14)),
+                2,
+            );
 
             if frame_offset + i < s_ltp_q14.len() {
                 s_ltp_q14[frame_offset + i] = exc;
@@ -5688,5 +5693,47 @@ mod glue_and_overflow_regressions {
         assert_eq!(frame[0], ((gain0 as i64 * 10) >> 16) as i16);
         assert_eq!(frame[1], (((gain0 + slope) as i64 * 10) >> 16) as i16);
         assert_eq!(frame[79], 1000, "fade must stop once gain exceeds 1.0");
+    }
+
+    /// ROP-BUG-NMI-00016: the LTP add in decode_core wraps in C
+    /// (silk_ADD_LSHIFT32); a crafted voiced frame must not panic when
+    /// overflow checks are on.
+    #[test]
+    fn decode_core_ltp_add_wraps() {
+        let mut dec = SilkDecoderState::new();
+        silk_decoder_set_fs(&mut dec, 8, 8000);
+        dec.indices.signal_type = TYPE_VOICED as i8;
+        dec.indices.quant_offset_type = 0;
+        dec.indices.nlsf_interp_coef_q2 = 4;
+        dec.prev_gain_q16 = 1 << 16;
+
+        let ctrl = SilkDecoderControl {
+            pitch_l: [16; MAX_NB_SUBFR],
+            gains_q16: [1 << 16; MAX_NB_SUBFR],
+            pred_coef_q12: [[0; MAX_LPC_ORDER]; 2],
+            ltp_coef_q14: [16000; LTP_ORDER * MAX_NB_SUBFR],
+            ltp_scale_q14: 1 << 14,
+        };
+
+        let pulses = vec![i16::MAX; dec.frame_length];
+        let mut xq = vec![0i16; dec.frame_length];
+        silk_decode_core(&mut dec, &ctrl, &mut xq, &pulses);
+    }
+
+    /// ROP-BUG-NMI-00016 sibling: PLC excitation is
+    /// LSHIFT32(SMLAWB(LTP_pred, rand, rand_scale), 2) in C, which wraps.
+    #[test]
+    fn plc_conceal_excitation_wraps() {
+        let mut dec = SilkDecoderState::new();
+        silk_decoder_set_fs(&mut dec, 8, 8000);
+        dec.prev_signal_type = TYPE_NO_VOICE_ACTIVITY;
+        dec.loss_cnt = 1;
+        dec.s_plc.rand_scale_q14 = 1 << 14;
+        dec.s_plc.prev_gain_q16 = [1 << 16; 2];
+        dec.s_plc.nb_subfr = dec.nb_subfr as i32;
+        dec.s_plc.subfr_length = dec.subfr_length as i32;
+        dec.exc_q14.fill(i32::MAX);
+        let mut frame = vec![0i16; dec.frame_length];
+        silk_plc_conceal(&mut dec, &mut frame);
     }
 }
