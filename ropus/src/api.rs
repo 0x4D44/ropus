@@ -1020,19 +1020,24 @@ impl Decoder {
             .map_err(DecoderInitError::from_code)
     }
 
-    /// Decode a packet to 16-bit PCM. An empty `packet` triggers PLC
-    /// (packet-loss concealment) — pass the next valid packet when available.
+    /// Decode a packet to 16-bit PCM.
     ///
     /// `output` must be sized to hold the maximum frame this packet might
     /// decode to (typically `120 ms * sample_rate / 1000 * channels` samples).
     /// The actual frame size is recovered from the packet.
+    ///
+    /// An empty `packet` triggers PLC (packet-loss concealment) for one
+    /// frame of the last decoded packet's duration (20 ms if no packet has
+    /// been decoded yet), capped by `output`'s capacity; it returns the
+    /// samples per channel concealed. To conceal a lost packet of a different
+    /// duration, call again or pass a shorter `output`.
     pub fn decode(
         &mut self,
         packet: &[u8],
         output: &mut [i16],
         mode: DecodeMode,
     ) -> Result<usize, DecodeError> {
-        let frame_size = self.frame_size_from_pcm_len(output.len())?;
+        let frame_size = self.frame_size_for(packet, output.len())?;
         let data = packet_arg(packet);
         self.inner
             .decode(data, output, frame_size, mode.as_decode_fec())
@@ -1044,19 +1049,37 @@ impl Decoder {
     ///
     /// `output` must be sized to hold the maximum frame this packet might
     /// decode to (typically `120 ms * sample_rate / 1000 * channels` samples).
-    /// The actual frame size is recovered from the packet.
+    /// The actual frame size is recovered from the packet. An empty `packet`
+    /// triggers PLC as for [`Decoder::decode`].
     pub fn decode_float(
         &mut self,
         packet: &[u8],
         output: &mut [f32],
         mode: DecodeMode,
     ) -> Result<usize, DecodeError> {
-        let frame_size = self.frame_size_from_pcm_len(output.len())?;
+        let frame_size = self.frame_size_for(packet, output.len())?;
         let data = packet_arg(packet);
         self.inner
             .decode_float(data, output, frame_size, mode.as_decode_fec())
             .map(|n| n as usize)
             .map_err(DecodeError::from_code)
+    }
+
+    /// Per-channel frame size to pass to the inner decoder. For PLC (empty
+    /// packet) this is C's `last_packet_duration`, which libopus callers pass
+    /// as `frame_size`, rather than the whole buffer.
+    fn frame_size_for(&self, packet: &[u8], pcm_len: usize) -> Result<i32, DecodeError> {
+        let capacity = self.frame_size_from_pcm_len(pcm_len)?;
+        if !packet.is_empty() {
+            return Ok(capacity);
+        }
+        let last = self.inner.get_last_packet_duration();
+        let plc = if last > 0 {
+            last
+        } else {
+            self.inner.get_sample_rate() / 50
+        };
+        Ok(capacity.min(plc))
     }
 
     fn frame_size_from_pcm_len(&self, pcm_len: usize) -> Result<i32, DecodeError> {
@@ -1383,6 +1406,57 @@ mod tests {
             .decode(&packet[..n], &mut pcm_out, DecodeMode::Normal)
             .expect("decode succeeds");
         assert_eq!(samples, 960, "decoded sample count mismatch");
+    }
+
+    // ---- ROP-BUG-NMI-00021: PLC conceals one frame, not the whole buffer ----
+
+    #[test]
+    fn plc_conceals_last_packet_duration_not_buffer_capacity() {
+        let mut encoder = Encoder::builder(48_000, Channels::Mono, Application::Audio)
+            .build()
+            .expect("encoder builds");
+        let mut packet = vec![0u8; 4000];
+        let n = encoder
+            .encode(&vec![0i16; 960], &mut packet)
+            .expect("encode succeeds");
+        let mut decoder = Decoder::new(48_000, Channels::Mono).expect("decoder builds");
+        let mut reference = OpusDecoder::new(48_000, 1).expect("reference decoder builds");
+        let mut out = vec![0i16; 5760];
+        let mut ref_out = vec![0i16; 960];
+        assert_eq!(
+            decoder.decode(&packet[..n], &mut out, DecodeMode::Normal),
+            Ok(960)
+        );
+        reference
+            .decode(Some(&packet[..n]), &mut ref_out, 960, false)
+            .expect("reference decode");
+
+        // C: opus_decode(st, NULL, 0, pcm, last_packet_duration, 0).
+        let plc = decoder
+            .decode(&[], &mut out, DecodeMode::Normal)
+            .expect("PLC succeeds");
+        assert_eq!(plc, 960, "PLC must conceal one 20 ms frame, not the buffer");
+        let ref_plc = reference
+            .decode(None, &mut ref_out, 960, false)
+            .expect("reference PLC");
+        assert_eq!(ref_plc, 960);
+        assert_eq!(&out[..960], &ref_out[..]);
+
+        // A buffer smaller than the last packet caps the concealment.
+        assert_eq!(
+            decoder.decode(&[], &mut out[..480], DecodeMode::Normal),
+            Ok(480)
+        );
+    }
+
+    #[test]
+    fn plc_before_any_packet_conceals_20ms() {
+        let mut decoder = Decoder::new(16_000, Channels::Stereo).expect("decoder builds");
+        let mut out = vec![0f32; 1920 * 2];
+        assert_eq!(
+            decoder.decode_float(&[], &mut out, DecodeMode::Normal),
+            Ok(320)
+        );
     }
 
     // ---- DecodeMode helper -> libopus decode_fec int ----

@@ -331,9 +331,18 @@ where
                 let plc_len = frame_samples
                     .checked_mul(ch_count)
                     .ok_or_else(|| anyhow!("PLC output sample count overflows"))?;
-                let n = decoder
-                    .decode_float(&[], &mut scratch[..plc_len], DecodeMode::Normal)
-                    .map_err(|e| anyhow!("decode_float PLC failed: {e}"))?;
+                // Each PLC call conceals at most the last packet's duration,
+                // so a longer lost packet takes several calls.
+                let mut n = 0;
+                while n < frame_samples {
+                    let got = decoder
+                        .decode_float(&[], &mut scratch[n * ch_count..plc_len], DecodeMode::Normal)
+                        .map_err(|e| anyhow!("decode_float PLC failed: {e}"))?;
+                    if got == 0 {
+                        break;
+                    }
+                    n += got;
+                }
                 if n != frame_samples {
                     bail!("PLC decoded {n} samples for a {frame_samples}-sample lost packet");
                 }
@@ -369,9 +378,18 @@ where
                 let plc_len = frame_samples
                     .checked_mul(ch_count)
                     .ok_or_else(|| anyhow!("PLC output sample count overflows"))?;
-                let n = decoder
-                    .decode(&[], &mut scratch[..plc_len], DecodeMode::Normal)
-                    .map_err(|e| anyhow!("decode PLC failed: {e}"))?;
+                // Each PLC call conceals at most the last packet's duration,
+                // so a longer lost packet takes several calls.
+                let mut n = 0;
+                while n < frame_samples {
+                    let got = decoder
+                        .decode(&[], &mut scratch[n * ch_count..plc_len], DecodeMode::Normal)
+                        .map_err(|e| anyhow!("decode PLC failed: {e}"))?;
+                    if got == 0 {
+                        break;
+                    }
+                    n += got;
+                }
                 if n != frame_samples {
                     bail!("PLC decoded {n} samples for a {frame_samples}-sample lost packet");
                 }
