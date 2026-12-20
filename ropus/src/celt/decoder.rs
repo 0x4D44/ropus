@@ -2069,8 +2069,12 @@ impl CeltDecoder {
         self.last_frame_type = FRAME_NORMAL;
         self.prefilter_and_fold = false;
 
-        // Verify bitstream consistency
+        // Verify bitstream consistency (C order: overrun first, then the
+        // range decoder's sticky error flag)
         if dec.tell() > len * 8 {
+            return Err(-3); // OPUS_INTERNAL_ERROR
+        }
+        if dec.error() {
             self.error = 1;
         }
 
@@ -2295,6 +2299,27 @@ mod tests {
         let result = dec.decode_with_ec(None, &mut pcm, 960, None, false, lpcnet_arg);
         assert!(result.is_ok());
         assert_eq!(result.unwrap(), 960);
+    }
+
+    #[test]
+    fn decode_sets_sticky_error_from_range_decoder_error() {
+        // Random CELT payload whose PVQ raw-bit codeword decodes past ft, so
+        // the range decoder flags an error; C (celt_decoder.c) then sets
+        // st->error for CELT_GET_AND_CLEAR_ERROR.
+        let packet: [u8; 32] = [
+            94, 8, 4, 192, 41, 109, 65, 127, 161, 222, 245, 226, 19, 119, 17, 117, 241, 104, 108,
+            176, 153, 144, 247, 204, 187, 206, 73, 167, 184, 167, 66, 60,
+        ];
+        let mut dec = CeltDecoder::new(48000, 1).unwrap();
+        let mut pcm = vec![0i16; 960];
+        let ret = dec.decode_with_ec(Some(&packet), &mut pcm, 960, None, false, plc_arg());
+        assert_eq!(ret, Ok(960));
+        assert_eq!(
+            dec.get_and_clear_error(),
+            1,
+            "range decoder error not reported"
+        );
+        assert_eq!(dec.get_and_clear_error(), 0);
     }
 
     #[test]
