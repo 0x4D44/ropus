@@ -1,26 +1,25 @@
 # ROP-BUG-NMI-00030 — frame_size_select rejects frame_size above 120 ms even with an expert frame duration (C accepts)
 
-- **State:** Open
+- **State:** Fixed
 - **Priority:** Could
 - **Severity:** Low
 - **Area:** opus/encoder
 - **Raised:** 2026-12-20T12:58:13Z
 - **Discovery source:** Agent
-- **Owner:** deltic:manual
-- **Owner role:** fix
-- **Owner run:** fix-20261220T135748Z-2a62e3b0
-- **Owner host:** NMI
-- **Owner branch:** task/bug-ROP-BUG-NMI-00030-run-fix-20261220T135748Z-2a62e3b0
-- **Owner base:** 1198609ed173ab3969ff4e63370dcbc17415167d
+- **Owner:** -
+- **Owner role:** -
+- **Owner run:** -
+- **Owner host:** -
+- **Owner branch:** -
+- **Owner base:** -
 - **Owner fingerprint:** -
-- **Owner since:** 2026-12-20T13:57:48Z
-- **Owner until:** 2026-12-20T17:57:48Z
-- **Owner session:** NMI/12584cbd-6407-4f5f-99c3-ee3a40a2935c (run fix-20261220T135748Z-2a62e3b0)
+- **Owner since:** -
+- **Owner until:** -
 - **Verify retry after:** -
 - **Held branch:** -
 - **Legacy fixed run:** -
 - **Attempts:** fix=0, doubt=0, indeterminate=0
-- **State history:** Open (2026-12-20T12:58:13Z, raised via `deltic bugs new --land` model=claude-opus-5-5@medium)
+- **State history:** Open (2026-12-20T12:58:13Z, raised via `deltic bugs new --land` model=claude-opus-5-5@medium) -> Fixed (2026-12-20T14:18:40Z, deltic:auto role=fix run=fix-20261220T135748Z-2a62e3b0 branch=task/bug-ROP-BUG-NMI-00030-run-fix-20261220T135748Z-2a62e3b0 code=d08833acb4c25440500ac442374a61c309598664 gate=manual)
 
 ## Observation
 
@@ -35,6 +34,22 @@ Evidence fingerprint: `manual:v1:frame-size-select-rejects-frame-size-above-120-
 
 ## Fix
 
-<unfixed — raised only>
+
+Cause: frame_size_select and the OpusEncoder encode/encode_float wrappers
+rejected any input frame_size above the 120 ms maximum before selection.
+C frame_size_select (opus_encoder.c:826-851) has no upper bound on the
+input: with OPUS_FRAMESIZE_20_MS and frame_size 11520 it encodes 960
+samples. Multistream reaches the same check through frame_size_select.
+
+Fix: drop the pre-selection upper bound; the selected size is still
+checked against the maximum and the valid-duration list, so
+OPUS_FRAMESIZE_ARG above 120 ms is still rejected.
+
+Regression tests: harness/tests/encoder_bugfix_differential.rs
+bug_00030_expert_duration_accepts_frame_size_above_120ms (C-reference
+differential; failed before with "step 0: C encoded 180 bytes, Rust
+Err(-1)"), plus frame_size_select assertions in test_frame_size_select.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 
 ## Notes
