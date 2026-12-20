@@ -1,26 +1,25 @@
 # ROP-BUG-NMI-00023 — opus_packet_get_bandwidth/_samples_per_frame/_nb_channels panic on an empty slice
 
-- **State:** Open
+- **State:** Fixed
 - **Priority:** Could
 - **Severity:** Low
 - **Area:** opus/decoder
 - **Raised:** 2026-12-20T12:56:33Z
 - **Discovery source:** Agent
-- **Owner:** deltic:manual
-- **Owner role:** fix
-- **Owner run:** fix-20261220T211212Z-b3216436
-- **Owner host:** NMI
-- **Owner branch:** task/bug-ROP-BUG-NMI-00023-run-fix-20261220T211212Z-b3216436
-- **Owner base:** 17fa657b42f89947a892eaea6b5da15e710e21ee
+- **Owner:** -
+- **Owner role:** -
+- **Owner run:** -
+- **Owner host:** -
+- **Owner branch:** -
+- **Owner base:** -
 - **Owner fingerprint:** -
-- **Owner since:** 2026-12-20T21:12:12Z
-- **Owner until:** 2026-12-21T01:12:12Z
-- **Owner session:** NMI/12584cbd-6407-4f5f-99c3-ee3a40a2935c (run fix-20261220T211212Z-b3216436)
+- **Owner since:** -
+- **Owner until:** -
 - **Verify retry after:** -
 - **Held branch:** -
 - **Legacy fixed run:** -
 - **Attempts:** fix=0, doubt=0, indeterminate=0
-- **State history:** Open (2026-12-20T12:56:33Z, raised via `deltic bugs new --land` model=claude-opus-5-5@medium)
+- **State history:** Open (2026-12-20T12:56:33Z, raised via `deltic bugs new --land` model=claude-opus-5-5@medium) -> Fixed (2026-12-20T21:34:27Z, deltic:auto role=fix run=fix-20261220T211212Z-b3216436 branch=task/bug-ROP-BUG-NMI-00023-run-fix-20261220T211212Z-b3216436 code=9e1984163d92a9cdeae98cd8b75056b82314dfd6 gate=manual)
 
 ## Observation
 
@@ -35,6 +34,17 @@ Evidence fingerprint: `manual:v1:opus-packet-get-bandwidth-samples-per-frame-nb-
 
 ## Fix
 
-<unfixed — raised only>
+
+opus_packet_get_bandwidth, _samples_per_frame and _nb_channels indexed
+data[0] unchecked and panicked on an empty slice. They now return the
+codes capi already returns for a null pointer: OPUS_INVALID_PACKET for
+bandwidth and nb_channels, OPUS_BAD_ARG for samples_per_frame. C reads
+out of bounds here, so there is no C behaviour to match. Signatures are
+unchanged.
+
+Test: opus::decoder::tests::toc_helpers_reject_empty_packet.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Deltic-Lane-Tip: 9da137750a205d878138b3b3b9760f3298fa5e95
 
 ## Notes
