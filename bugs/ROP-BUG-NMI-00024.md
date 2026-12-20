@@ -1,26 +1,25 @@
 # ROP-BUG-NMI-00024 — Surround log_sum table has non-zero entries 9..16 where C's are zero, changing energy masks
 
-- **State:** Open
+- **State:** Fixed
 - **Priority:** Should
 - **Severity:** Medium
 - **Area:** opus/multistream
 - **Raised:** 2026-12-20T12:56:44Z
 - **Discovery source:** Agent
-- **Owner:** deltic:manual
-- **Owner role:** fix
-- **Owner run:** fix-20261220T135614Z-f1dae49c
-- **Owner host:** NMI
-- **Owner branch:** task/bug-ROP-BUG-NMI-00024-run-fix-20261220T135614Z-f1dae49c
-- **Owner base:** 030d41b8c9449bf096edab187c31b077d7f1eff5
+- **Owner:** -
+- **Owner role:** -
+- **Owner run:** -
+- **Owner host:** -
+- **Owner branch:** -
+- **Owner base:** -
 - **Owner fingerprint:** -
-- **Owner since:** 2026-12-20T13:56:14Z
-- **Owner until:** 2026-12-20T17:56:14Z
-- **Owner session:** NMI/12584cbd-6407-4f5f-99c3-ee3a40a2935c (run fix-20261220T135614Z-f1dae49c)
+- **Owner since:** -
+- **Owner until:** -
 - **Verify retry after:** -
 - **Held branch:** -
 - **Legacy fixed run:** -
 - **Attempts:** fix=0, doubt=0, indeterminate=0
-- **State history:** Open (2026-12-20T12:56:44Z, raised via `deltic bugs new --land` model=claude-opus-5-5@medium)
+- **State history:** Open (2026-12-20T12:56:44Z, raised via `deltic bugs new --land` model=claude-opus-5-5@medium) -> Fixed (2026-12-20T15:01:20Z, deltic:auto role=fix run=fix-20261220T135614Z-f1dae49c branch=task/bug-ROP-BUG-NMI-00024-run-fix-20261220T135614Z-f1dae49c code=b4ec04f1222554b8fa4e8810ba00c4737b81671a gate=manual)
 
 ## Observation
 
@@ -35,6 +34,18 @@ Evidence fingerprint: `manual:v1:surround-log-sum-table-has-non-zero-entries-9-1
 
 ## Fix
 
-<unfixed — raised only>
+
+Cause: C opus_multistream_encoder.c logSum declares diff_table[17] with
+9 initialisers, so entries 9..16 are zero. The Rust port padded them
+with small non-zero values. In fixed point low = diff >> (DB_SHIFT-1)
+reaches 15 for diff < 8.0, so those entries are used: log_sum(0, 4.5)
+returned 23589 where C returns 0, changing surround energy masks.
+
+Fix: entries 9..16 are 0, matching C.
+
+Test: opus::multistream::tests::test_log_sum_diff_table_tail_is_zero
+(failed with left 23589, right 0 before the fix).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 
 ## Notes
