@@ -1,26 +1,25 @@
 # ROP-BUG-NMI-00029 — Multistream and projection encode/decode panic on undersized PCM slices
 
-- **State:** Fixed
+- **State:** Closed
 - **Priority:** Should
 - **Severity:** Low
 - **Area:** opus/multistream
 - **Raised:** 2026-12-20T12:58:01Z
 - **Discovery source:** Agent
-- **Owner:** deltic:manual
-- **Owner role:** verify
-- **Owner run:** verify-20261220T210752Z-504161ea
-- **Owner host:** NMI
-- **Owner branch:** task/bug-ROP-BUG-NMI-00029-run-verify-20261220T210752Z-504161ea
-- **Owner base:** f2eb6b3296caef30beec144056fb9dbe3a0b055c
-- **Owner fingerprint:** sha256:d82c43b06d4be2826b4435fda84ea158af3f7ae01fa92268309bfbbaa5a21f51
-- **Owner since:** 2026-12-20T21:07:52Z
-- **Owner until:** 2026-12-21T01:07:52Z
-- **Owner session:** NMI/12584cbd-6407-4f5f-99c3-ee3a40a2935c (run verify-20261220T210752Z-504161ea)
+- **Owner:** -
+- **Owner role:** -
+- **Owner run:** -
+- **Owner host:** -
+- **Owner branch:** -
+- **Owner base:** -
+- **Owner fingerprint:** -
+- **Owner since:** -
+- **Owner until:** -
 - **Verify retry after:** -
 - **Held branch:** -
 - **Legacy fixed run:** -
 - **Attempts:** fix=0, doubt=0, indeterminate=0
-- **State history:** Open (2026-12-20T12:58:01Z, raised via `deltic bugs new --land` model=claude-opus-5-5@medium) -> Fixed (2026-12-20T14:09:28Z, deltic:auto role=fix run=fix-20261220T135708Z-344e1698 branch=task/bug-ROP-BUG-NMI-00029-run-fix-20261220T135708Z-344e1698 code=921508a920c7649b862ed247b781089dd2865153 gate=manual)
+- **State history:** Open (2026-12-20T12:58:01Z, raised via `deltic bugs new --land` model=claude-opus-5-5@medium) -> Fixed (2026-12-20T14:09:28Z, deltic:auto role=fix run=fix-20261220T135708Z-344e1698 branch=task/bug-ROP-BUG-NMI-00029-run-fix-20261220T135708Z-344e1698 code=921508a920c7649b862ed247b781089dd2865153 gate=manual) -> Closed (2026-12-20T21:35:33Z, deltic:manual role=verify run=verify-20261220T210752Z-504161ea verified_fix_run=fix-20261220T135708Z-344e1698 verdict=close)
 
 ## Observation
 
@@ -56,5 +55,9 @@ error code.
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Deltic-Lane-Tip: 96f538a6f88bc59c6d24815d2089cfe02d2d11d3
+
+### Verification summary (2026-12-20T21:35:33Z, deltic:manual run=verify-20261220T210752Z-504161ea verified_fix_run=fix-20261220T135708Z-344e1698 verdict=close)
+
+Verifier note: Manual verify: Verified on trunk 6b1bcf7 (fix 921508a). test_ms_and_projection_short_pcm_return_errors green on trunk. Per-site mutants: MS encode check removed -> "index out of bounds: len 100 index 102" then "MS encode short pcm: Err(Any)"; MS decode/decode24 checks removed -> panic multistream.rs:722 (copy_channel_out_short), "MS decode short pcm: Err(Any)"; projection encode pcm.len check removed -> panic :2118, "projection encode short pcm: Err(Any)"; projection decode check removed -> panic :2501, "projection decode short pcm: Err(Any)". Error codes match single-stream API (BAD_ARG encode, BUFFER_TOO_SMALL decode). Restored, green.
 
 ## Notes
