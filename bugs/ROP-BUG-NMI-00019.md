@@ -1,26 +1,25 @@
 # ROP-BUG-NMI-00019 — CELT decoder set_start_band accepts nb_ebands (21); C rejects value >= nbEBands
 
-- **State:** Fixed
+- **State:** Closed
 - **Priority:** Could
 - **Severity:** Low
 - **Area:** celt/decoder
 - **Raised:** 2026-12-20T12:55:32Z
 - **Discovery source:** Agent
-- **Owner:** deltic:manual
-- **Owner role:** verify
-- **Owner run:** verify-20261220T210718Z-943a667f
-- **Owner host:** NMI
-- **Owner branch:** task/bug-ROP-BUG-NMI-00019-run-verify-20261220T210718Z-943a667f
-- **Owner base:** 1d564e5fcd22bfec583547609a8eb7aa04171f68
-- **Owner fingerprint:** sha256:84ffdf2a93f7e9d82349b0ec3da1b443efe8981a4245d339fb123295bcac57ea
-- **Owner since:** 2026-12-20T21:07:18Z
-- **Owner until:** 2026-12-21T01:07:18Z
-- **Owner session:** NMI/12584cbd-6407-4f5f-99c3-ee3a40a2935c (run verify-20261220T210718Z-943a667f)
+- **Owner:** -
+- **Owner role:** -
+- **Owner run:** -
+- **Owner host:** -
+- **Owner branch:** -
+- **Owner base:** -
+- **Owner fingerprint:** -
+- **Owner since:** -
+- **Owner until:** -
 - **Verify retry after:** -
 - **Held branch:** -
 - **Legacy fixed run:** -
 - **Attempts:** fix=0, doubt=0, indeterminate=0
-- **State history:** Open (2026-12-20T12:55:32Z, raised via `deltic bugs new --land` model=claude-opus-5-5@medium) -> Fixed (2026-12-20T15:24:27Z, deltic:auto role=fix run=fix-20261220T135834Z-34b7715c branch=task/bug-ROP-BUG-NMI-00019-run-fix-20261220T135834Z-34b7715c code=5836ad18295164395bd50e72a9826b66b1cfbfee gate=manual)
+- **State history:** Open (2026-12-20T12:55:32Z, raised via `deltic bugs new --land` model=claude-opus-5-5@medium) -> Fixed (2026-12-20T15:24:27Z, deltic:auto role=fix run=fix-20261220T135834Z-34b7715c branch=task/bug-ROP-BUG-NMI-00019-run-fix-20261220T135834Z-34b7715c code=5836ad18295164395bd50e72a9826b66b1cfbfee gate=manual) -> Closed (2026-12-20T21:38:34Z, deltic:manual role=verify run=verify-20261220T210718Z-943a667f verified_fix_run=fix-20261220T135834Z-34b7715c verdict=close)
 
 ## Observation
 
@@ -46,5 +45,9 @@ Regression test: ctl_error_paths_and_sticky_error_clear now asserts
 set_start_band(nb_ebands) is an error (failed before the fix).
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+### Verification summary (2026-12-20T21:38:34Z, deltic:manual run=verify-20261220T210718Z-943a667f verified_fix_run=fix-20261220T135834Z-34b7715c verdict=close)
+
+Verifier note: Manual verify: Verified on trunk 9597bac (fix 5836ad1). celt::decoder::tests::ctl_error_paths_and_sticky_error_clear green. Reverted '>=' to '>' locally: test selected and panics at decoder.rs:2336 assert!(dec.set_start_band(dec.mode.nb_ebands).is_err()); restored -> green. Matches C celt_decoder.c:1752 (value>=nbEBands -> bad_arg).
 
 ## Notes
