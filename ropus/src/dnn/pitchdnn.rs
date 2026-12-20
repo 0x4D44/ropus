@@ -168,6 +168,11 @@ pub fn init_pitchdnn(arrays: &[WeightArray]) -> Result<PitchDnn, ()> {
         3, // ktime
         3, // kheight
     )?;
+    // compute_conv2d needs float weights; reject a blob that omits them
+    // rather than panic on the first pitch estimate.
+    if conv2d_1.float_weights.is_none() || conv2d_2.float_weights.is_none() {
+        return Err(());
+    }
 
     // Downsampler: 288 → 64
     let dense_downsampler = linear_init(
@@ -536,6 +541,19 @@ mod tests {
         assert_eq!(XCORR_MEM1_SIZE, 452);
         assert_eq!(XCORR_MEM2_SIZE, 1808);
         assert_eq!(CONV_TMP_SIZE, 1808);
+    }
+
+    // ROP-BUG-NMI-00005: a blob without conv2d float weights must fail init,
+    // not load and then panic in compute_conv2d.
+    #[test]
+    fn test_init_rejects_missing_conv2d_weights() {
+        for missing in ["conv2d_1_weight_float", "conv2d_2_weight_float"] {
+            let arrays: Vec<WeightArray> = valid_zero_weight_arrays()
+                .into_iter()
+                .filter(|a| a.name != missing)
+                .collect();
+            assert!(init_pitchdnn(&arrays).is_err(), "missing {missing}");
+        }
     }
 
     #[test]

@@ -1043,12 +1043,17 @@ pub fn parse_weights(data: &[u8]) -> Result<Vec<WeightArray>, i32> {
     let mut offset = 0;
     while offset < data.len() {
         let array = parse_record(data, &mut offset)?;
+        // C accepts a record only when parse_record returns size > 0.
+        if array.size == 0 {
+            return Err(-1);
+        }
         list.push(array);
     }
     Ok(list)
 }
 
-/// Find a named array with exact size match.
+/// Find the first array with this name, then require an exact size match
+/// (C `find_array_entry` + size check).
 fn find_array_check<'a>(
     arrays: &'a [WeightArray],
     name: &str,
@@ -1056,7 +1061,8 @@ fn find_array_check<'a>(
 ) -> Option<&'a WeightArray> {
     arrays
         .iter()
-        .find(|a| a.name == name && a.size == expected_size)
+        .find(|a| a.name == name)
+        .filter(|a| a.size == expected_size)
 }
 
 /// Find a named array — returns None if name absent, Err if name present but size wrong.
@@ -1087,15 +1093,15 @@ fn find_idx_check(
     let mut pos: usize = 0;
 
     while pos < idx.len() {
-        let nb_blocks = idx[pos] as usize;
+        let nb_blocks = usize::try_from(idx[pos]).map_err(|_| ())?;
         pos += 1;
-        if pos + nb_blocks > idx.len() {
+        if nb_blocks > idx.len() - pos {
             return Err(());
         }
         for _ in 0..nb_blocks {
-            let col_pos = idx[pos] as usize;
+            let col_pos = usize::try_from(idx[pos]).map_err(|_| ())?;
             pos += 1;
-            if col_pos + 3 >= nb_in || (col_pos & 0x3) != 0 {
+            if col_pos.saturating_add(3) >= nb_in || (col_pos & 0x3) != 0 {
                 return Err(());
             }
         }
@@ -2385,6 +2391,81 @@ mod tests {
             make_weight_record("bad", WEIGHT_TYPE_FLOAT, &f32_bytes(&[0.0]), 4, true);
         small_block[12..16].copy_from_slice(&(8i32).to_ne_bytes());
         assert!(parse_weights(&small_block).is_err());
+    }
+
+    // ROP-BUG-NMI-00005: crafted sparse index with a negative block count or
+    // column must be rejected, not panic on usize overflow.
+    #[test]
+    fn test_find_idx_check_negative_entries_are_err() {
+        for idx in [&[-1i32][..], &[1, -1][..]] {
+            let arrays = vec![
+                WeightArray {
+                    name: "idx".into(),
+                    weight_type: WEIGHT_TYPE_INT,
+                    size: idx.len() * 4,
+                    data: i32_bytes(idx),
+                },
+                WeightArray {
+                    name: "scale".into(),
+                    weight_type: WEIGHT_TYPE_FLOAT,
+                    size: 32,
+                    data: f32_bytes(&[1.0f32; 8]),
+                },
+            ];
+            let res = linear_init(
+                &arrays,
+                None,
+                None,
+                Some("weights"),
+                None,
+                Some("idx"),
+                None,
+                Some("scale"),
+                8,
+                8,
+            );
+            assert!(res.is_err(), "idx {idx:?} must be rejected");
+        }
+    }
+
+    // ROP-BUG-NMI-00005: C parse_weights rejects a zero-size record.
+    #[test]
+    fn test_parse_weights_rejects_zero_size_record() {
+        let rec = make_weight_record("empty", WEIGHT_TYPE_FLOAT, &[], 0, true);
+        assert!(parse_weights(&rec).is_err());
+    }
+
+    // ROP-BUG-NMI-00005: C find_array_check takes the first record by name,
+    // then checks its size; a later right-sized duplicate must not be used.
+    #[test]
+    fn test_find_array_check_uses_first_record_by_name() {
+        let arrays = vec![
+            WeightArray {
+                name: "bias".into(),
+                weight_type: WEIGHT_TYPE_FLOAT,
+                size: 4,
+                data: f32_bytes(&[0.0]),
+            },
+            WeightArray {
+                name: "bias".into(),
+                weight_type: WEIGHT_TYPE_FLOAT,
+                size: 8,
+                data: f32_bytes(&[0.0, 0.0]),
+            },
+        ];
+        let res = linear_init(
+            &arrays,
+            Some("bias"),
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            1,
+            2,
+        );
+        assert!(res.is_err());
     }
 
     #[test]
