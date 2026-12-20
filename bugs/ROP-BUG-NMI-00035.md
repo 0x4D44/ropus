@@ -1,26 +1,25 @@
 # ROP-BUG-NMI-00035 — DEEP_PLC Burg cepstrum uses double constants and products where C uses float
 
-- **State:** Open
+- **State:** Fixed
 - **Priority:** Could
 - **Severity:** Low
 - **Area:** dnn/lpcnet
 - **Raised:** 2026-12-20T14:03:05Z
 - **Discovery source:** Agent
-- **Owner:** deltic:manual
-- **Owner role:** fix
-- **Owner run:** fix-20261220T210840Z-75dbab77
-- **Owner host:** NMI
-- **Owner branch:** task/bug-ROP-BUG-NMI-00035-run-fix-20261220T210840Z-75dbab77
-- **Owner base:** 741f254290b02b5e57d9f9eb354d55735e9a729f
+- **Owner:** -
+- **Owner role:** -
+- **Owner run:** -
+- **Owner host:** -
+- **Owner branch:** -
+- **Owner base:** -
 - **Owner fingerprint:** -
-- **Owner since:** 2026-12-20T21:08:40Z
-- **Owner until:** 2026-12-21T01:08:40Z
-- **Owner session:** NMI/12584cbd-6407-4f5f-99c3-ee3a40a2935c (run fix-20261220T210840Z-75dbab77)
+- **Owner since:** -
+- **Owner until:** -
 - **Verify retry after:** -
 - **Held branch:** -
 - **Legacy fixed run:** -
 - **Attempts:** fix=0, doubt=0, indeterminate=0
-- **State history:** Open (2026-12-20T14:03:05Z, raised via `deltic bugs new --land` model=claude-opus-5-5@medium)
+- **State history:** Open (2026-12-20T14:03:05Z, raised via `deltic bugs new --land` model=claude-opus-5-5@medium) -> Fixed (2026-12-20T21:51:37Z, deltic:auto role=fix run=fix-20261220T210840Z-75dbab77 branch=task/bug-ROP-BUG-NMI-00035-run-fix-20261220T210840Z-75dbab77 code=a93f92aded3bbbb95bca96159cfd04123b11275b gate=manual)
 
 ## Observation
 
@@ -36,6 +35,22 @@ Evidence fingerprint: `manual:v1:deep-plc-burg-cepstrum-uses-double-constants-an
 
 ## Fix
 
-<unfixed — raised only>
+
+Match the C reference's mixed precision in the Burg cepstrum path:
+- burg.c: FIND_LPC_COND_FAC and the CAf/CAb seed use float constants
+  (1e-5f, 1e-9f) promoted to double.
+- burg.c:142-143: the correlation-row update products are rounded in
+  float, then subtracted in double.
+- freq.c:172: the Eburg scale .45*g*(1.f/WS^3) is a double expression.
+- freq.c:68: compute_band_energy_inverse's 1.f/(tmp + 1e-9) runs in
+  double (1e-9 is a double literal). Not in the bug record; found by the
+  same differential test after the listed fixes, same cause.
+
+Test: harness-deep-plc/tests/burg_cepstral_analysis_diff.rs
+silk_burg_analysis_random_bit_exact and
+burg_cepstral_analysis_random_bit_exact compare against C bit for bit
+over 200 randomised frames each.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 
 ## Notes
