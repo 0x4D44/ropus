@@ -1,26 +1,25 @@
 # ROP-BUG-NMI-00027 — Projection encode clamps oversized frame_size to 120 ms instead of rejecting it like C
 
-- **State:** Fixed
+- **State:** Closed
 - **Priority:** Could
 - **Severity:** Low
 - **Area:** opus/multistream
 - **Raised:** 2026-12-20T12:57:37Z
 - **Discovery source:** Agent
-- **Owner:** deltic:manual
-- **Owner role:** verify
-- **Owner run:** verify-20261220T205905Z-a66fff1d
-- **Owner host:** NMI
-- **Owner branch:** task/bug-ROP-BUG-NMI-00027-run-verify-20261220T205905Z-a66fff1d
-- **Owner base:** cbdfd58ba5011468bd7722b905a2d84bf443564d
-- **Owner fingerprint:** sha256:0e844799dd709dc8696d6e1ad89e75865039b819906f578325d370b7d1f8f273
-- **Owner since:** 2026-12-20T20:59:05Z
-- **Owner until:** 2026-12-21T00:59:05Z
-- **Owner session:** NMI/12584cbd-6407-4f5f-99c3-ee3a40a2935c (run verify-20261220T205905Z-a66fff1d)
+- **Owner:** -
+- **Owner role:** -
+- **Owner run:** -
+- **Owner host:** -
+- **Owner branch:** -
+- **Owner base:** -
+- **Owner fingerprint:** -
+- **Owner since:** -
+- **Owner until:** -
 - **Verify retry after:** -
 - **Held branch:** -
 - **Legacy fixed run:** -
 - **Attempts:** fix=0, doubt=0, indeterminate=0
-- **State history:** Open (2026-12-20T12:57:37Z, raised via `deltic bugs new --land` model=claude-opus-5-5@medium) -> Fixed (2026-12-20T15:01:31Z, deltic:auto role=fix run=fix-20261220T140207Z-1dda9751 branch=task/bug-ROP-BUG-NMI-00027-run-fix-20261220T140207Z-1dda9751 code=d4f7f61bafe725137588c0c667b399962ac62f39 gate=manual)
+- **State history:** Open (2026-12-20T12:57:37Z, raised via `deltic bugs new --land` model=claude-opus-5-5@medium) -> Fixed (2026-12-20T15:01:31Z, deltic:auto role=fix run=fix-20261220T140207Z-1dda9751 branch=task/bug-ROP-BUG-NMI-00027-run-fix-20261220T140207Z-1dda9751 code=d4f7f61bafe725137588c0c667b399962ac62f39 gate=manual) -> Closed (2026-12-20T21:34:38Z, deltic:manual role=verify run=verify-20261220T205905Z-a66fff1d verified_fix_run=fix-20261220T140207Z-1dda9751 verdict=close)
 
 ## Observation
 
@@ -50,5 +49,9 @@ test_projection_encode_rejects_non_standard_frame_size (failed with
 "frame_size 6000: left Ok(3594), right Err(-1)" before the fix).
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+### Verification summary (2026-12-20T21:34:38Z, deltic:manual run=verify-20261220T205905Z-a66fff1d verified_fix_run=fix-20261220T140207Z-1dda9751 verdict=close)
+
+Verifier note: Manual verify: Verified on trunk 6b1bcf7 (fix d4f7f61). C ref 788cc89c: opus_projection_encode -> opus_multistream_encode_native -> frame_size_select(raw frame_size) returns -1 for 6000/11520 => OPUS_BAD_ARG; Rust now runs frame_size_select before allocating, matches. opus::multistream::tests::test_projection_encode_rejects_non_standard_frame_size green on trunk. Fails-before: reverting only the d4f7f61 hunk (restore .min(fs/25*3) clamp) on trunk leaves the test GREEN, because 984c32e (NMI-00026) now passes raw_frame_size to encode_native, whose frame_size_select also rejects; reverting the 00026 raw_frame_size arg alone is also green; reverting both -> red "frame_size 6000: left Ok(3594), right Err(-1)". Behaviour correct and covered on trunk by two independent guards.
 
 ## Notes
