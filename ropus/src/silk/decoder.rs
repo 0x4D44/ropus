@@ -2516,6 +2516,11 @@ pub fn silk_decode(
     let prev_n_channels_api = decoder.n_channels_api;
     let prev_n_channels_internal = decoder.n_channels_internal;
 
+    // C: dec_API.c lines 181-182, evaluated before set_fs may change fs_kHz.
+    let stereo_to_mono = n_channels_internal == 1
+        && prev_n_channels_internal == 2
+        && dec_control.internal_sample_rate == 1000 * decoder.channel_state[0].fs_khz;
+
     // Configure frame geometry on first frame
     if decoder.channel_state[0].n_frames_decoded == 0 {
         match dec_control.payload_size_ms {
@@ -2815,8 +2820,23 @@ pub fn silk_decode(
         }
     }
 
-    // If API is stereo but internal is mono: duplicate channel
-    if dec_control.n_channels_api == 2 && n_channels_internal == 1 {
+    // If API is stereo but internal is mono: on a fresh stereo-to-mono switch
+    // C resamples the right channel through channel 1's resampler
+    // (dec_API.c lines 440-454); otherwise it duplicates the left channel.
+    if dec_control.n_channels_api == 2 && n_channels_internal == 1 && stereo_to_mono {
+        let mut resampled = vec![0i16; out_samples];
+        silk_resampler(
+            &mut decoder.channel_state[1].resampler_state,
+            &mut resampled,
+            &samples_out1_tmp[0][1..frame_length + 1],
+            frame_length,
+        );
+        for i in 0..out_samples {
+            if 2 * i + 1 < samples_out.len() {
+                samples_out[2 * i + 1] = resampled[i];
+            }
+        }
+    } else if dec_control.n_channels_api == 2 && n_channels_internal == 1 {
         for i in 0..out_samples {
             if 2 * i + 1 < samples_out.len() {
                 samples_out[2 * i + 1] = samples_out[2 * i];
@@ -3466,6 +3486,56 @@ mod tests {
         assert!(
             decoder.prev_decode_only_middle,
             "a lost frame must not update prev_decode_only_middle"
+        );
+    }
+
+    // ROP-BUG-NMI-00014: on a stereo-to-mono switch at the same internal
+    // rate, C resamples the right channel through channel 1's resampler
+    // instead of copying left.
+    #[test]
+    fn test_silk_decode_stereo_to_mono_resamples_right_through_channel_1() {
+        let mut decoder = SilkDecoder::new();
+        decoder.n_channels_api = 2;
+        decoder.n_channels_internal = 2;
+        for channel in &mut decoder.channel_state {
+            silk_decoder_set_fs(channel, 16, 48_000);
+            channel.n_frames_decoded = 1;
+        }
+        decoder.channel_state[1]
+            .resampler_state
+            .delay_buf
+            .fill(1000);
+
+        let mut ctrl = stereo_lost_ctrl(1, 16_000);
+        let rc_buf = [0x80u8];
+        let mut rc = RangeDecoder::new(&rc_buf);
+        let mut out = vec![0i16; 1920];
+        let mut n = 0usize;
+        let ret = silk_decode(
+            &mut decoder,
+            &mut ctrl,
+            FLAG_PACKET_LOST,
+            true,
+            &mut rc,
+            &mut out,
+            &mut n,
+            None,
+        );
+        assert_eq!(ret, 0);
+        assert_eq!(n, 960);
+        let left: Vec<i16> = out[..2 * n].iter().step_by(2).copied().collect();
+        let right: Vec<i16> = out[1..2 * n].iter().step_by(2).copied().collect();
+        assert_ne!(
+            left, right,
+            "right channel must come from channel 1's resampler memory"
+        );
+        assert!(
+            decoder.channel_state[1]
+                .resampler_state
+                .delay_buf
+                .iter()
+                .any(|&s| s != 1000),
+            "channel 1's resampler must advance"
         );
     }
 
