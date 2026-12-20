@@ -1,26 +1,25 @@
 # ROP-BUG-NMI-00026 — Projection encoder runs tonality analysis on the mixed signal; C analyses the raw input
 
-- **State:** Fixed
+- **State:** Closed
 - **Priority:** Should
 - **Severity:** Medium
 - **Area:** opus/multistream
 - **Raised:** 2026-12-20T12:57:21Z
 - **Discovery source:** Agent
-- **Owner:** deltic:manual
-- **Owner role:** verify
-- **Owner run:** verify-20261220T212035Z-c7fed76a
-- **Owner host:** NMI
-- **Owner branch:** task/bug-ROP-BUG-NMI-00026-run-verify-20261220T212035Z-c7fed76a
-- **Owner base:** 2bacd5e3001313f935dd38e6a740cb954df1da96
-- **Owner fingerprint:** sha256:30b0c81783cce6c370094a847b80089a6a9c41c26bf35864df26caec6c88d4b6
-- **Owner since:** 2026-12-20T21:20:35Z
-- **Owner until:** 2026-12-21T01:20:35Z
-- **Owner session:** NMI/12584cbd-6407-4f5f-99c3-ee3a40a2935c (run verify-20261220T212035Z-c7fed76a)
+- **Owner:** -
+- **Owner role:** -
+- **Owner run:** -
+- **Owner host:** -
+- **Owner branch:** -
+- **Owner base:** -
+- **Owner fingerprint:** -
+- **Owner since:** -
+- **Owner until:** -
 - **Verify retry after:** -
 - **Held branch:** -
 - **Legacy fixed run:** -
 - **Attempts:** fix=0, doubt=0, indeterminate=0
-- **State history:** Open (2026-12-20T12:57:21Z, raised via `deltic bugs new --land` model=claude-opus-5-5@medium) -> Fixed (2026-12-20T15:01:42Z, deltic:auto role=fix run=fix-20261220T135821Z-05b72266 branch=task/bug-ROP-BUG-NMI-00026-run-fix-20261220T135821Z-05b72266 code=984c32e34f36a939a6434812e25a93aa24181046 gate=manual)
+- **State history:** Open (2026-12-20T12:57:21Z, raised via `deltic bugs new --land` model=claude-opus-5-5@medium) -> Fixed (2026-12-20T15:01:42Z, deltic:auto role=fix run=fix-20261220T135821Z-05b72266 branch=task/bug-ROP-BUG-NMI-00026-run-fix-20261220T135821Z-05b72266 code=984c32e34f36a939a6434812e25a93aa24181046 gate=manual) -> Closed (2026-12-20T21:39:14Z, deltic:manual role=verify run=verify-20261220T212035Z-c7fed76a verified_fix_run=fix-20261220T135821Z-05b72266 verdict=close)
 
 ## Observation
 
@@ -53,5 +52,9 @@ mismatch" before the fix).
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Deltic-Lane-Tip: 6f9ce403023ebce697d18d4788da960b5a42d810
+
+### Verification summary (2026-12-20T21:39:14Z, deltic:manual run=verify-20261220T212035Z-c7fed76a verified_fix_run=fix-20261220T135821Z-05b72266 verdict=close)
+
+Verifier note: Manual verify: Verified on trunk 9597bac (fix 984c32e). harness c_ref_differential_param_grid test_projection_foa_cx10_matches_c green. Reverted the projection call to ms_encoder.encode(&mixed, frame_size, ..) locally: test selected and fails at param_grid.rs:1174 '[proj/foa-cx10/frame1] compressed bytes mismatch'; restored -> green. Matches C opus_projection_encode (raw pcm + caller frame_size to encode_native, mixing in copy callback).
 
 ## Notes
