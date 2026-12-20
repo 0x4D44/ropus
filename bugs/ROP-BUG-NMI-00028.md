@@ -6,15 +6,16 @@
 - **Area:** opus/multistream
 - **Raised:** 2026-12-20T12:57:49Z
 - **Discovery source:** Agent
-- **Owner:** -
-- **Owner role:** -
-- **Owner run:** -
-- **Owner host:** -
-- **Owner branch:** -
-- **Owner base:** -
-- **Owner fingerprint:** -
-- **Owner since:** -
-- **Owner until:** -
+- **Owner:** deltic:manual
+- **Owner role:** verify
+- **Owner run:** verify-20261220T210238Z-a706acfa
+- **Owner host:** NMI
+- **Owner branch:** task/bug-ROP-BUG-NMI-00028-run-verify-20261220T210238Z-a706acfa
+- **Owner base:** b2f4577f5c11545e4f843e1e49397d8731bc9a8a
+- **Owner fingerprint:** sha256:7d6d0f6708d58520ca9f7176356b223e8de9e845f0fcca54ea892039dba2f6b4
+- **Owner since:** 2026-12-20T21:02:38Z
+- **Owner until:** 2026-12-21T01:02:38Z
+- **Owner session:** NMI/12584cbd-6407-4f5f-99c3-ee3a40a2935c (run verify-20261220T210238Z-a706acfa)
 - **Verify retry after:** -
 - **Held branch:** -
 - **Legacy fixed run:** -
