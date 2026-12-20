@@ -1644,7 +1644,15 @@ impl OpusEncoder {
         self.hp_mem = [0; 4];
         self.mode = MODE_HYBRID;
         self.prev_mode = 0;
-        self.prev_channels = self.channels;
+        // C OPUS_CLEAR from OPUS_ENCODER_RESET_START zeroes these
+        // (opus_encoder.c:111-140, 3253-3254).
+        self.prev_channels = 0;
+        self.energy_masking = None;
+        self.dred_duration = 0;
+        self.dred_q0 = 0;
+        self.dred_d_q = 0;
+        self.dred_qmax = 0;
+        self.dred_target_chunks = 0;
         self.prev_framesize = 0;
         self.bandwidth = OPUS_BANDWIDTH_FULLBAND;
         self.detected_bandwidth = 0;
@@ -6277,6 +6285,60 @@ mod tests {
         assert!(
             flipped,
             "expected get_in_dtx() to report 1 after sustained silence"
+        );
+    }
+
+    /// ROP-BUG-NMI-00008: C OPUS_RESET_STATE clears everything from
+    /// `stream_channels` on, so prev_channels = 0, energy_masking = NULL and
+    /// dred_duration (+ derived dred_*) = 0; CELT's reset clears energy_mask.
+    /// With a stale prev_channels == 2, a forced-mono encode after reset took
+    /// the stereo->mono transition path and set the TOC stereo bit.
+    #[test]
+    fn test_reset_clears_prev_channels_dred_and_energy_masking() {
+        let mut enc = OpusEncoder::new(48000, 2, OPUS_APPLICATION_VOIP).unwrap();
+        assert_eq!(enc.set_force_channels(1), OPUS_OK);
+        assert_eq!(enc.set_bitrate(16000), OPUS_OK);
+        let pcm = patterned_pcm_i16(960, 2, 4242);
+        let mut packet = vec![0u8; 1500];
+        let cap = packet.len() as i32;
+        let n = enc.encode(&pcm, 960, &mut packet, cap).unwrap();
+        assert!(n > 0);
+        assert_eq!(packet[0] & 0x04, 0, "fresh forced-mono packet must be mono");
+
+        let mask: Vec<i32> = vec![-1000; 42];
+        assert_eq!(enc.set_energy_mask(Some(&mask)), OPUS_OK);
+        enc.dred_duration = 40;
+        enc.dred_q0 = 4;
+        enc.dred_d_q = 3;
+        enc.dred_qmax = 15;
+        enc.dred_target_chunks = 14;
+
+        enc.reset();
+        assert_eq!(enc.prev_channels, 0, "C reset zeroes prev_channels");
+        assert!(enc.energy_masking.is_none(), "C reset nulls energy_masking");
+        assert_eq!(
+            (
+                enc.dred_duration,
+                enc.dred_q0,
+                enc.dred_d_q,
+                enc.dred_qmax,
+                enc.dred_target_chunks
+            ),
+            (0, 0, 0, 0, 0),
+            "C reset zeroes dred_* fields"
+        );
+        assert!(
+            enc.celt_enc.as_ref().unwrap().energy_mask.is_none(),
+            "CELT reset nulls energy_mask"
+        );
+
+        assert_eq!(enc.set_energy_mask(None), OPUS_OK);
+        let n = enc.encode(&pcm, 960, &mut packet, cap).unwrap();
+        assert!(n > 0);
+        assert_eq!(
+            packet[0] & 0x04,
+            0,
+            "forced-mono packet after reset must be mono (stale prev_channels)"
         );
     }
 

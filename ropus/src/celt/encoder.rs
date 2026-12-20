@@ -3446,6 +3446,8 @@ impl CeltEncoder {
         self.stereo_saving = 0;
         self.intensity = 0;
         self.spec_avg = 0;
+        // C clears from ENCODER_RESET_START (rng), which includes energy_mask.
+        self.energy_mask = None;
 
         self.in_mem.fill(0);
         self.prefilter_mem.fill(0);
