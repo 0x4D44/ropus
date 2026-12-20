@@ -1,26 +1,25 @@
 # ROP-BUG-NMI-00009 — OpusEncoder::get_in_dtx differs from C OPUS_GET_IN_DTX (use_dtx gate, stereo second channel)
 
-- **State:** Fixed
+- **State:** Closed
 - **Priority:** Could
 - **Severity:** Low
 - **Area:** opus/encoder
 - **Raised:** 2026-12-20T12:51:51Z
 - **Discovery source:** Agent
-- **Owner:** deltic:manual
-- **Owner role:** verify
-- **Owner run:** verify-20261220T212323Z-75efb5ff
-- **Owner host:** NMI
-- **Owner branch:** task/bug-ROP-BUG-NMI-00009-run-verify-20261220T212323Z-75efb5ff
-- **Owner base:** 1af9271f7726a9549f2133bd70ab2a750aea0850
-- **Owner fingerprint:** sha256:98844a246df55fab2023d76110e122e6e830372231261e6a1289aa4f6f4f7475
-- **Owner since:** 2026-12-20T21:23:23Z
-- **Owner until:** 2026-12-21T01:23:23Z
-- **Owner session:** NMI/12584cbd-6407-4f5f-99c3-ee3a40a2935c (run verify-20261220T212323Z-75efb5ff)
+- **Owner:** -
+- **Owner role:** -
+- **Owner run:** -
+- **Owner host:** -
+- **Owner branch:** -
+- **Owner base:** -
+- **Owner fingerprint:** -
+- **Owner since:** -
+- **Owner until:** -
 - **Verify retry after:** -
 - **Held branch:** -
 - **Legacy fixed run:** -
 - **Attempts:** fix=0, doubt=0, indeterminate=0
-- **State history:** Open (2026-12-20T12:51:51Z, raised via `deltic bugs new --land` model=claude-opus-5-5@medium) -> Fixed (2026-12-20T14:15:49Z, deltic:auto role=fix run=fix-20261220T135633Z-834da787 branch=task/bug-ROP-BUG-NMI-00009-run-fix-20261220T135633Z-834da787 code=ed7cbb60e2b8586e7156a00fcc72247ded05405a gate=manual)
+- **State history:** Open (2026-12-20T12:51:51Z, raised via `deltic bugs new --land` model=claude-opus-5-5@medium) -> Fixed (2026-12-20T14:15:49Z, deltic:auto role=fix run=fix-20261220T135633Z-834da787 branch=task/bug-ROP-BUG-NMI-00009-run-fix-20261220T135633Z-834da787 code=ed7cbb60e2b8586e7156a00fcc72247ded05405a gate=manual) -> Closed (2026-12-20T21:36:15Z, deltic:manual role=verify run=verify-20261220T212323Z-75efb5ff verified_fix_run=fix-20261220T135633Z-834da787 verdict=close)
 
 ## Observation
 
@@ -52,5 +51,9 @@ engaged still reports 1 until the next encode).
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Deltic-Lane-Tip: fbb24fbbf4c51be1df35a2ec2801e69bf8b64ab7
+
+### Verification summary (2026-12-20T21:36:15Z, deltic:manual run=verify-20261220T212323Z-75efb5ff verified_fix_run=fix-20261220T135633Z-834da787 verdict=close)
+
+Verifier note: Manual verify: Verified on trunk 1361803 (fix ed7cbb6) vs C opus_encoder.c:3306-3321 (latched silk_mode.useDTX, SILK/HYBRID, state_Fxx[1] when nChannelsInternal==2 && !prev_decode_only_middle; else use_dtx). Mutant: old get_in_dtx body -> opus::encoder::tests::test_get_in_dtx_uses_latched_silk_dtx_flag FAILED "C reports the SILK DTX state until the next encode latches useDTX" (0 vs 1) and test_get_in_dtx_checks_second_silk_channel FAILED "frame 9: side channel active" (1 vs 0). Restored: green.
 
 ## Notes
