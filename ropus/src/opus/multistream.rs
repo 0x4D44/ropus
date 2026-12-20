@@ -1677,6 +1677,12 @@ impl OpusMSDecoder {
         if !do_plc && len < 0 {
             return Err(OPUS_BAD_ARG);
         }
+        // C passes `len` as the packet length; bound the slice to it so the
+        // last (non-self-delimited) stream never sees bytes past `len`.
+        let data = match data {
+            Some(d) if !do_plc => Some(d.get(..len as usize).ok_or(OPUS_BAD_ARG)?),
+            other => other,
+        };
         if !do_plc && len < 2 * self.layout.nb_streams - 1 {
             return Err(OPUS_INVALID_PACKET);
         }
@@ -1819,6 +1825,12 @@ impl OpusMSDecoder {
         if !do_plc && len < 0 {
             return Err(OPUS_BAD_ARG);
         }
+        // C passes `len` as the packet length; bound the slice to it so the
+        // last (non-self-delimited) stream never sees bytes past `len`.
+        let data = match data {
+            Some(d) if !do_plc => Some(d.get(..len as usize).ok_or(OPUS_BAD_ARG)?),
+            other => other,
+        };
         if !do_plc && len < 2 * self.layout.nb_streams - 1 {
             return Err(OPUS_INVALID_PACKET);
         }
@@ -2874,6 +2886,46 @@ mod tests {
             )
             .unwrap();
         assert_eq!(samples, frame_size as i32);
+    }
+
+    #[test]
+    fn test_ms_decode_bounds_last_stream_by_len() {
+        // ROP-BUG-NMI-00028: the last stream must be decoded from data[..len],
+        // not the whole caller slice (stale bytes after the packet).
+        let mut enc = OpusMSEncoder::new(48000, 1, 1, 0, &[0], OPUS_APPLICATION_AUDIO).unwrap();
+        let pcm_in = patterned_pcm_i16(960, 1, 5);
+        let mut packet = vec![0u8; 4000];
+        let len = enc.encode(&pcm_in, 960, &mut packet, 4000).unwrap();
+        let mut stale = vec![0xA5u8; 4000];
+        stale[..len as usize].copy_from_slice(&packet[..len as usize]);
+
+        let mut ref_dec = OpusMSDecoder::new(48000, 1, 1, 0, &[0]).unwrap();
+        let mut want = vec![0i16; 960];
+        let want_n = ref_dec.decode(Some(&packet[..len as usize]), len, &mut want, 960, false);
+        let mut dec = OpusMSDecoder::new(48000, 1, 1, 0, &[0]).unwrap();
+        let mut got = vec![0i16; 960];
+        let got_n = dec.decode(Some(&stale), len, &mut got, 960, false);
+        assert_eq!(got_n, want_n, "decode must honour len");
+        assert_eq!(got, want, "decode must honour len");
+
+        let mut ref_dec = OpusMSDecoder::new(48000, 1, 1, 0, &[0]).unwrap();
+        let mut want = vec![0i32; 960];
+        let want_n = ref_dec.decode24(Some(&packet[..len as usize]), len, &mut want, 960, false);
+        let mut dec = OpusMSDecoder::new(48000, 1, 1, 0, &[0]).unwrap();
+        let mut got = vec![0i32; 960];
+        let got_n = dec.decode24(Some(&stale), len, &mut got, 960, false);
+        assert_eq!(got_n, want_n, "decode24 must honour len");
+        assert_eq!(got, want, "decode24 must honour len");
+
+        let short = &packet[..len as usize - 1];
+        assert_eq!(
+            dec.decode(Some(short), len, &mut vec![0i16; 960], 960, false),
+            Err(OPUS_BAD_ARG)
+        );
+        assert_eq!(
+            dec.decode24(Some(short), len, &mut vec![0i32; 960], 960, false),
+            Err(OPUS_BAD_ARG)
+        );
     }
 
     #[test]
