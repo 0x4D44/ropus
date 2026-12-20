@@ -1,26 +1,25 @@
 # ROP-BUG-NMI-00033 — celt::tables::E_MEANS is public, documented as C eMeans, but all 25 values are wrong
 
-- **State:** Fixed
+- **State:** Closed
 - **Priority:** Could
 - **Severity:** Low
 - **Area:** celt/tables
 - **Raised:** 2026-12-20T14:00:38Z
 - **Discovery source:** Agent
-- **Owner:** deltic:manual
-- **Owner role:** verify
-- **Owner run:** verify-20261220T223758Z-bebf2e85
-- **Owner host:** NMI
-- **Owner branch:** task/bug-ROP-BUG-NMI-00033-run-verify-20261220T223758Z-bebf2e85
-- **Owner base:** ebb2caa98e916f05240bf4b8bf853078b8f60445
-- **Owner fingerprint:** sha256:a0b154ceec18be2a859d834406888cde9746a6bff5dcf34f30cb50adbb2d1fd1
-- **Owner since:** 2026-12-20T22:37:58Z
-- **Owner until:** 2026-12-21T02:37:58Z
-- **Owner session:** NMI/12584cbd-6407-4f5f-99c3-ee3a40a2935c (run verify-20261220T223758Z-bebf2e85)
+- **Owner:** -
+- **Owner role:** -
+- **Owner run:** -
+- **Owner host:** -
+- **Owner branch:** -
+- **Owner base:** -
+- **Owner fingerprint:** -
+- **Owner since:** -
+- **Owner until:** -
 - **Verify retry after:** -
 - **Held branch:** -
 - **Legacy fixed run:** -
 - **Attempts:** fix=0, doubt=0, indeterminate=0
-- **State history:** Open (2026-12-20T14:00:38Z, raised via `deltic bugs new --land` model=claude-opus-5-5@medium) -> Fixed (2026-12-20T21:30:54Z, deltic:auto role=fix run=fix-20261220T210708Z-5fab4559 branch=task/bug-ROP-BUG-NMI-00033-run-fix-20261220T210708Z-5fab4559 code=5d33642312614b89780f490febf499903ea1dbad gate=manual)
+- **State history:** Open (2026-12-20T14:00:38Z, raised via `deltic bugs new --land` model=claude-opus-5-5@medium) -> Fixed (2026-12-20T21:30:54Z, deltic:auto role=fix run=fix-20261220T210708Z-5fab4559 branch=task/bug-ROP-BUG-NMI-00033-run-fix-20261220T210708Z-5fab4559 code=5d33642312614b89780f490febf499903ea1dbad gate=manual) -> Closed (2026-12-20T22:44:18Z, deltic:manual role=verify run=verify-20261220T223758Z-bebf2e85 verified_fix_run=fix-20261220T210708Z-5fab4559 verdict=close)
 
 ## Observation
 
@@ -45,5 +44,9 @@ Test: celt::quant_bands::tests::tables_e_means_matches_c_emeans
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Deltic-Lane-Tip: 804556206dad8adeb3edc2e8c98aba78f9151dd6
+
+### Verification summary (2026-12-20T22:44:18Z, deltic:manual run=verify-20261220T223758Z-bebf2e85 verified_fix_run=fix-20261220T210708Z-5fab4559 verdict=close)
+
+Verifier note: Manual verify: Two-eyes verify on trunk 88c3cca: tables::E_MEANS now equals C fixed eMeans {103,100,92,...,60} (quant_bands.c:44-50, checked); partner decision: correct the values. Mutant: reverted tables.rs -> tables_e_means_matches_c_emeans FAILED left [9,10,10,...] right [103,100,92,...]; restored -> 1 passed.
 
 ## Notes
