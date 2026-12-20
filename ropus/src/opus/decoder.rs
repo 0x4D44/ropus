@@ -70,22 +70,22 @@ fn parse_size(data: &[u8], len: i32) -> (i32, i16) {
 }
 
 /// Get the number of audio samples per frame from the TOC byte.
-/// Matches C `opus_packet_get_samples_per_frame`.
+/// Matches C `opus_packet_get_samples_per_frame`; an empty `data` returns
+/// `OPUS_BAD_ARG` (C would read out of bounds).
 pub fn opus_packet_get_samples_per_frame(data: &[u8], fs: i32) -> i32 {
-    if data[0] & 0x80 != 0 {
+    let Some(&toc) = data.first() else {
+        return OPUS_BAD_ARG;
+    };
+    if toc & 0x80 != 0 {
         // CELT-only: bits 4-3 select 2.5/5/10/20ms
-        let audiosize = ((data[0] >> 3) & 0x3) as i32;
+        let audiosize = ((toc >> 3) & 0x3) as i32;
         (fs << audiosize) / 400
-    } else if (data[0] & 0x60) == 0x60 {
+    } else if (toc & 0x60) == 0x60 {
         // Hybrid: bit 3 selects 10/20ms
-        if data[0] & 0x08 != 0 {
-            fs / 50
-        } else {
-            fs / 100
-        }
+        if toc & 0x08 != 0 { fs / 50 } else { fs / 100 }
     } else {
         // SILK-only: bits 4-3 select 10/20/40/60ms
-        let audiosize = ((data[0] >> 3) & 0x3) as i32;
+        let audiosize = ((toc >> 3) & 0x3) as i32;
         if audiosize == 3 {
             fs * 60 / 1000
         } else {
@@ -107,33 +107,41 @@ fn opus_packet_get_mode(data: &[u8]) -> i32 {
 }
 
 /// Get bandwidth from the TOC byte.
-/// Matches C `opus_packet_get_bandwidth`.
+/// Matches C `opus_packet_get_bandwidth`; an empty `data` returns
+/// `OPUS_INVALID_PACKET` (C would read out of bounds).
 pub fn opus_packet_get_bandwidth(data: &[u8]) -> i32 {
-    if data[0] & 0x80 != 0 {
+    let Some(&toc) = data.first() else {
+        return OPUS_INVALID_PACKET;
+    };
+    if toc & 0x80 != 0 {
         // CELT-only
-        let bw = OPUS_BANDWIDTH_MEDIUMBAND + ((data[0] >> 5) & 0x3) as i32;
+        let bw = OPUS_BANDWIDTH_MEDIUMBAND + ((toc >> 5) & 0x3) as i32;
         if bw == OPUS_BANDWIDTH_MEDIUMBAND {
             OPUS_BANDWIDTH_NARROWBAND
         } else {
             bw
         }
-    } else if (data[0] & 0x60) == 0x60 {
+    } else if (toc & 0x60) == 0x60 {
         // Hybrid
-        if data[0] & 0x10 != 0 {
+        if toc & 0x10 != 0 {
             OPUS_BANDWIDTH_FULLBAND
         } else {
             OPUS_BANDWIDTH_SUPERWIDEBAND
         }
     } else {
         // SILK-only
-        OPUS_BANDWIDTH_NARROWBAND + ((data[0] >> 5) & 0x3) as i32
+        OPUS_BANDWIDTH_NARROWBAND + ((toc >> 5) & 0x3) as i32
     }
 }
 
 /// Get number of channels from the TOC byte.
-/// Matches C `opus_packet_get_nb_channels`.
+/// Matches C `opus_packet_get_nb_channels`; an empty `data` returns
+/// `OPUS_INVALID_PACKET` (C would read out of bounds).
 pub fn opus_packet_get_nb_channels(data: &[u8]) -> i32 {
-    if data[0] & 0x4 != 0 { 2 } else { 1 }
+    let Some(&toc) = data.first() else {
+        return OPUS_INVALID_PACKET;
+    };
+    if toc & 0x4 != 0 { 2 } else { 1 }
 }
 
 /// Get number of frames in a packet.
@@ -1928,6 +1936,15 @@ mod tests {
     fn test_get_nb_channels() {
         assert_eq!(opus_packet_get_nb_channels(&[0x00]), 1); // mono
         assert_eq!(opus_packet_get_nb_channels(&[0x04]), 2); // stereo
+    }
+
+    // ROP-BUG-NMI-00023: empty input returns the capi null-pointer codes
+    // instead of panicking (C reads out of bounds; no C behaviour to match).
+    #[test]
+    fn toc_helpers_reject_empty_packet() {
+        assert_eq!(opus_packet_get_bandwidth(&[]), OPUS_INVALID_PACKET);
+        assert_eq!(opus_packet_get_samples_per_frame(&[], 48000), OPUS_BAD_ARG);
+        assert_eq!(opus_packet_get_nb_channels(&[]), OPUS_INVALID_PACKET);
     }
 
     #[test]
