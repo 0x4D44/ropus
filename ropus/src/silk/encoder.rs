@@ -6623,11 +6623,10 @@ pub fn silk_pitch_analysis_core(
                     cc_new = 0;
                 }
 
-                let lag_cb_val = if use_20ms_3 {
-                    SILK_CB_LAGS_STAGE3[0][j] as i32
-                } else {
-                    SILK_CB_LAGS_STAGE3_10_MS[0][j] as i32
-                };
+                // C checks the lag limit with the 20 ms codebook row 0 even for
+                // 10 ms frames (pitch_analysis_core_FIX.c:529); the 10 ms table
+                // is used only for pitch_out below.
+                let lag_cb_val = SILK_CB_LAGS_STAGE3[0][j] as i32;
                 if cc_new > cc_max_3 && (d as i32 + lag_cb_val) <= max_lag {
                     cc_max_3 = cc_new;
                     lag_new = d as i32;
