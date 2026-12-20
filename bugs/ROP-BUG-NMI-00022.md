@@ -6,15 +6,16 @@
 - **Area:** allocation
 - **Raised:** 2026-12-20T12:56:11Z
 - **Discovery source:** Agent
-- **Owner:** -
-- **Owner role:** -
-- **Owner run:** -
-- **Owner host:** -
-- **Owner branch:** -
-- **Owner base:** -
-- **Owner fingerprint:** -
-- **Owner since:** -
-- **Owner until:** -
+- **Owner:** deltic:manual
+- **Owner role:** verify
+- **Owner run:** verify-20261220T223839Z-d526de80
+- **Owner host:** NMI
+- **Owner branch:** task/bug-ROP-BUG-NMI-00022-run-verify-20261220T223839Z-d526de80
+- **Owner base:** d6664c0eb52de5c8efd2c2daef45b0dd872c8b14
+- **Owner fingerprint:** sha256:fadc1d6e6d66b23f9f4e9cc36d004418e2d492953093083d31eb02f222569d80
+- **Owner since:** 2026-12-20T22:38:39Z
+- **Owner until:** 2026-12-21T02:38:39Z
+- **Owner session:** NMI/12584cbd-6407-4f5f-99c3-ee3a40a2935c (run verify-20261220T223839Z-d526de80)
 - **Verify retry after:** -
 - **Held branch:** -
 - **Legacy fixed run:** -
