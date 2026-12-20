@@ -3157,15 +3157,13 @@ impl OpusEncoder {
                     // entries we just stamped with VAD_NO_DECISION now that
                     // SILK has given us a real VAD flag. DRED's
                     // `dred_voice_active` only counts `== 1` as voiced, so
-                    // this is what lets active frames make DRED emit.
-                    if self.dred_duration > 0
-                        && self.dred_encoder.as_ref().is_some_and(|d| d.loaded)
-                    {
-                        let frame_size_400hz = (frame_size * 400 / self.fs) as usize;
-                        let act_byte = activity as u8;
-                        for i in 0..frame_size_400hz.min(self.activity_mem.len()) {
-                            self.activity_mem[i] = act_byte;
-                        }
+                    // this is what lets active frames make DRED emit. C has
+                    // no runtime DRED gate here: the stamp survives into the
+                    // next frame's shift if DRED is enabled in between.
+                    let frame_size_400hz = (frame_size * 400 / self.fs) as usize;
+                    let act_byte = activity as u8;
+                    for i in 0..frame_size_400hz.min(self.activity_mem.len()) {
+                        self.activity_mem[i] = act_byte;
                     }
                 }
 
@@ -8835,6 +8833,31 @@ mod tests {
         assert_eq!(len, 80);
         assert_eq!(bytes, expected);
         assert_eq!(enc.get_final_range(), 712099840);
+    }
+
+    #[test]
+    fn test_silk_activity_back_patch_stamps_activity_mem_without_dred() {
+        // ROP-BUG-NMI-00034: C opus_encoder.c:2235-2240 stamps activity_mem
+        // with SILK's resolved VAD flag whenever ENABLE_DRED is compiled,
+        // with no runtime DRED gate. 8 kHz SILK-only leaves the analysis
+        // invalid, so activity starts as VAD_NO_DECISION; DRED stays off.
+        let mut enc = OpusEncoder::new(8000, 1, OPUS_APPLICATION_VOIP).unwrap();
+        let frame_size = 160; // 20 ms -> 8 entries at 400 Hz
+        let mut out = vec![0u8; 1276];
+        let mut voiced_frames = 0;
+        for f in 0..10 {
+            let pcm = patterned_pcm_i16(frame_size, 1, f);
+            enc.encode(&pcm, frame_size as i32, &mut out, 1276).unwrap();
+            let expect = (enc.silk_mode.signal_type != TYPE_NO_VOICE_ACTIVITY) as u8;
+            voiced_frames += expect as i32;
+            assert_eq!(
+                &enc.activity_mem[..8],
+                &[expect; 8],
+                "frame {f}: activity_mem[0..8] must hold SILK's VAD flag"
+            );
+            assert!(enc.activity_mem[8..].iter().all(|&a| a == 0));
+        }
+        assert!(voiced_frames > 0, "no frame was voice-active");
     }
 
     #[test]
