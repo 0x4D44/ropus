@@ -1,26 +1,25 @@
 # ROP-BUG-NMI-00001 — Surround MS encode with OPUS_AUTO bitrate diverges from C (bandwidth pick)
 
-- **State:** Fixed
+- **State:** Closed
 - **Priority:** Should
 - **Severity:** Medium
 - **Area:** opus/multistream
 - **Raised:** 2026-12-17T18:54:43Z
 - **Discovery source:** Human
-- **Owner:** deltic:manual
-- **Owner role:** verify
-- **Owner run:** verify-20261220T223547Z-03bf35f7
-- **Owner host:** NMI
-- **Owner branch:** task/bug-ROP-BUG-NMI-00001-run-verify-20261220T223547Z-03bf35f7
-- **Owner base:** 88c3ccab95d9b1970c29d2e49f8732f2c7c63bec
-- **Owner fingerprint:** sha256:e22718a26315266e073e3e5966824d3e2cbaedd0b2f3581d7cbf9ab0a7880a81
-- **Owner since:** 2026-12-20T22:35:47Z
-- **Owner until:** 2026-12-21T02:35:47Z
-- **Owner session:** NMI/12584cbd-6407-4f5f-99c3-ee3a40a2935c (run verify-20261220T223547Z-03bf35f7)
+- **Owner:** -
+- **Owner role:** -
+- **Owner run:** -
+- **Owner host:** -
+- **Owner branch:** -
+- **Owner base:** -
+- **Owner fingerprint:** -
+- **Owner since:** -
+- **Owner until:** -
 - **Verify retry after:** -
 - **Held branch:** -
 - **Legacy fixed run:** -
 - **Attempts:** fix=0, doubt=0, indeterminate=0
-- **State history:** Open (2026-12-17T18:54:43Z, raised via `deltic bugs new --land` model=claude-opus-5-5) -> Fixed (2026-12-20T21:28:30Z, deltic:auto role=fix run=fix-20261220T205903Z-d4f24d13 branch=task/bug-ROP-BUG-NMI-00001-run-fix-20261220T205903Z-d4f24d13 code=ec2ac1c2bb08a4dbe6ee949fb531b107b64ccc0a gate=manual)
+- **State history:** Open (2026-12-17T18:54:43Z, raised via `deltic bugs new --land` model=claude-opus-5-5) -> Fixed (2026-12-20T21:28:30Z, deltic:auto role=fix run=fix-20261220T205903Z-d4f24d13 branch=task/bug-ROP-BUG-NMI-00001-run-fix-20261220T205903Z-d4f24d13 code=ec2ac1c2bb08a4dbe6ee949fb531b107b64ccc0a gate=manual) -> Closed (2026-12-20T22:44:57Z, deltic:manual role=verify run=verify-20261220T223547Z-03bf35f7 verified_fix_run=fix-20261220T205903Z-d4f24d13 verdict=close)
 
 ## Observation
 
@@ -55,5 +54,9 @@ Test: c_ref_differential_param_grid::test_multistream_surround_opus_auto_bitrate
 before the fix on frame0 (TOC 244 vs C 148).
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+### Verification summary (2026-12-20T22:44:57Z, deltic:manual run=verify-20261220T223547Z-03bf35f7 verified_fix_run=fix-20261220T205903Z-d4f24d13 verdict=close)
+
+Verifier note: Manual verify: Verified on trunk 4ba1ef0 (fix ec2ac1c). C ref 788cc89c opus_multistream_encoder.c:941-944 uses raw st->bitrate_bps (sentinels included) for surround equiv_rate; Rust now matches. Mutant: restored the OPUS_AUTO/BITRATE_MAX -> bitrates sum substitution in multistream.rs -> c_ref_differential_param_grid::test_multistream_surround_opus_auto_bitrate selected, FAILED at c_ref_differential_param_grid.rs:1314 "[ms/surround-6ch-auto-app2051-fs480/frame0] compressed bytes mismatch" (TOC 244 vs C 148); restored -> 1 passed.
 
 ## Notes
