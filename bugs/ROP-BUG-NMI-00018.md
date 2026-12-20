@@ -1,26 +1,25 @@
 # ROP-BUG-NMI-00018 — Public CELT encode entry sizes the range coder from the buffer, not nb_compressed_bytes
 
-- **State:** Open
+- **State:** Fixed
 - **Priority:** Could
 - **Severity:** Low
 - **Area:** celt/encoder
 - **Raised:** 2026-12-20T12:55:21Z
 - **Discovery source:** Agent
-- **Owner:** deltic:manual
-- **Owner role:** fix
-- **Owner run:** fix-20261220T210708Z-9b666a61
-- **Owner host:** NMI
-- **Owner branch:** task/bug-ROP-BUG-NMI-00018-run-fix-20261220T210708Z-9b666a61
-- **Owner base:** 83c1fcd091ee19fc1b6b996077d58bad0ae945b8
+- **Owner:** -
+- **Owner role:** -
+- **Owner run:** -
+- **Owner host:** -
+- **Owner branch:** -
+- **Owner base:** -
 - **Owner fingerprint:** -
-- **Owner since:** 2026-12-20T21:07:08Z
-- **Owner until:** 2026-12-21T01:07:08Z
-- **Owner session:** NMI/12584cbd-6407-4f5f-99c3-ee3a40a2935c (run fix-20261220T210708Z-9b666a61)
+- **Owner since:** -
+- **Owner until:** -
 - **Verify retry after:** -
 - **Held branch:** -
 - **Legacy fixed run:** -
 - **Attempts:** fix=0, doubt=0, indeterminate=0
-- **State history:** Open (2026-12-20T12:55:21Z, raised via `deltic bugs new --land` model=claude-opus-5-5@medium)
+- **State history:** Open (2026-12-20T12:55:21Z, raised via `deltic bugs new --land` model=claude-opus-5-5@medium) -> Fixed (2026-12-20T21:30:43Z, deltic:auto role=fix run=fix-20261220T210708Z-9b666a61 branch=task/bug-ROP-BUG-NMI-00018-run-fix-20261220T210708Z-9b666a61 code=3573343e986fa60a047ffb077333232d4b47cc89 gate=manual)
 
 ## Observation
 
@@ -36,6 +35,16 @@ Evidence fingerprint: `manual:v1:public-celt-encode-entry-sizes-the-range-coder-
 
 ## Fix
 
-<unfixed — raised only>
+
+celt_encode_with_ec with enc = None built the range coder over the whole
+buffer, so with a buffer larger than nb_compressed_bytes the raw-bit
+tail went to the buffer end and the returned frame was corrupt. As C
+(ec_enc_init(.., nbCompressedBytes) after the 1275 clamp), size it from
+min(clamped nb, buffer length).
+
+Test: celt::encoder::tests::encode_sizes_range_coder_from_nb_compressed_bytes
+(before: "frame differs with a larger buffer").
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 
 ## Notes
