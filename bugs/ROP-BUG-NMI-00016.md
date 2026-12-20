@@ -1,26 +1,25 @@
 # ROP-BUG-NMI-00016 — SILK decode_core LTP add can overflow i32 on crafted packets, panicking in debug builds
 
-- **State:** Open
+- **State:** Fixed
 - **Priority:** Should
 - **Severity:** Low
 - **Area:** silk/decoder
 - **Raised:** 2026-12-20T12:54:56Z
 - **Discovery source:** Agent
-- **Owner:** deltic:manual
-- **Owner role:** fix
-- **Owner run:** fix-20261220T135651Z-5c00a4eb
-- **Owner host:** NMI
-- **Owner branch:** task/bug-ROP-BUG-NMI-00016-run-fix-20261220T135651Z-5c00a4eb
-- **Owner base:** 545d9ca930daa6c4c8ef7a8f748b7513983fa44b
+- **Owner:** -
+- **Owner role:** -
+- **Owner run:** -
+- **Owner host:** -
+- **Owner branch:** -
+- **Owner base:** -
 - **Owner fingerprint:** -
-- **Owner since:** 2026-12-20T13:56:51Z
-- **Owner until:** 2026-12-20T17:56:51Z
-- **Owner session:** NMI/12584cbd-6407-4f5f-99c3-ee3a40a2935c (run fix-20261220T135651Z-5c00a4eb)
+- **Owner since:** -
+- **Owner until:** -
 - **Verify retry after:** -
 - **Held branch:** -
 - **Legacy fixed run:** -
 - **Attempts:** fix=0, doubt=0, indeterminate=0
-- **State history:** Open (2026-12-20T12:54:56Z, raised via `deltic bugs new --land` model=claude-opus-5-5@medium)
+- **State history:** Open (2026-12-20T12:54:56Z, raised via `deltic bugs new --land` model=claude-opus-5-5@medium) -> Fixed (2026-12-20T15:05:43Z, deltic:auto role=fix run=fix-20261220T135651Z-5c00a4eb branch=task/bug-ROP-BUG-NMI-00016-run-fix-20261220T135651Z-5c00a4eb code=46a12f887f245e9c61eb9e33a6e22c8c0e61ccc9 gate=manual)
 
 ## Observation
 
@@ -35,6 +34,24 @@ Evidence fingerprint: `manual:v1:silk-decode-core-ltp-add-can-overflow-i32-on-cr
 
 ## Fix
 
-<unfixed — raised only>
+
+Cause: silk_decode_core combined excitation and LTP prediction with a plain
+i32 add, where C uses silk_ADD_LSHIFT32, which wraps. Crafted voiced frames
+overflow it and panic when overflow checks are on (debug builds of downstream
+users, fuzz). The sibling in silk_plc_conceal also used a plain add, and
+computed (LTP_pred << 2) + (rand * scale >> 14) instead of C's
+LSHIFT32(SMLAWB(LTP_pred, rand, scale), 2) (PLC.c:348), which also differs in
+the low two bits.
+
+Fix: wrapping_add in decode_core; port PLC.c:348 literally in conceal.
+
+Regression tests (silk::decoder::glue_and_overflow_regressions):
+decode_core_ltp_add_wraps and plc_conceal_excitation_wraps. Both panic with
+"attempt to add with overflow" before the fix when run with
+--config profile.dev.overflow-checks=true (the workspace dev profile turns
+overflow checks off, so they only fail under that override).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Deltic-Lane-Tip: f0eb3846949188e464833c1774e86477b792d523
 
 ## Notes
