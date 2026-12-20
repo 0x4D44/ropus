@@ -1,26 +1,25 @@
 # ROP-BUG-NMI-00008 — OpusEncoder::reset leaves prev_channels, dred_duration and energy_masking set where C clears them
 
-- **State:** Fixed
+- **State:** Closed
 - **Priority:** Should
 - **Severity:** Medium
 - **Area:** opus/encoder
 - **Raised:** 2026-12-20T12:51:32Z
 - **Discovery source:** Agent
-- **Owner:** deltic:manual
-- **Owner role:** verify
-- **Owner run:** verify-20261220T212018Z-aecf54df
-- **Owner host:** NMI
-- **Owner branch:** task/bug-ROP-BUG-NMI-00008-run-verify-20261220T212018Z-aecf54df
-- **Owner base:** 69aed11723d757513ece16f396b7da1273f5cf9f
-- **Owner fingerprint:** sha256:8b7047bf837765d10e3e9f9f7b139ea17675bb6a464f27c926454a2d171191ba
-- **Owner since:** 2026-12-20T21:20:18Z
-- **Owner until:** 2026-12-21T01:20:18Z
-- **Owner session:** NMI/12584cbd-6407-4f5f-99c3-ee3a40a2935c (run verify-20261220T212018Z-aecf54df)
+- **Owner:** -
+- **Owner role:** -
+- **Owner run:** -
+- **Owner host:** -
+- **Owner branch:** -
+- **Owner base:** -
+- **Owner fingerprint:** -
+- **Owner since:** -
+- **Owner until:** -
 - **Verify retry after:** -
 - **Held branch:** -
 - **Legacy fixed run:** -
 - **Attempts:** fix=0, doubt=0, indeterminate=0
-- **State history:** Open (2026-12-20T12:51:32Z, raised via `deltic bugs new --land` model=claude-opus-5-5@medium) -> Fixed (2026-12-20T14:15:35Z, deltic:auto role=fix run=fix-20261220T135850Z-80721128 branch=task/bug-ROP-BUG-NMI-00008-run-fix-20261220T135850Z-80721128 code=ea6e237373215edd8f4959ec962aec4ae40640fe gate=manual)
+- **State history:** Open (2026-12-20T12:51:32Z, raised via `deltic bugs new --land` model=claude-opus-5-5@medium) -> Fixed (2026-12-20T14:15:35Z, deltic:auto role=fix run=fix-20261220T135850Z-80721128 branch=task/bug-ROP-BUG-NMI-00008-run-fix-20261220T135850Z-80721128 code=ea6e237373215edd8f4959ec962aec4ae40640fe gate=manual) -> Closed (2026-12-20T21:35:58Z, deltic:manual role=verify run=verify-20261220T212018Z-aecf54df verified_fix_run=fix-20261220T135850Z-80721128 verdict=close)
 
 ## Observation
 
@@ -57,6 +56,10 @@ Regression test: opus::encoder::tests::
 test_reset_clears_prev_channels_dred_and_energy_masking.
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+### Verification summary (2026-12-20T21:35:58Z, deltic:manual run=verify-20261220T212018Z-aecf54df verified_fix_run=fix-20261220T135850Z-80721128 verdict=close)
+
+Verifier note: Manual verify: Verified on trunk 1361803 (fix ea6e237) vs C OPUS_ENCODER_RESET_START OPUS_CLEAR (prev_channels, energy_masking, dred_* in range) and CELT ENCODER_RESET_START (energy_mask). Mutant: prev_channels=channels, dred_*/energy_masking not cleared, CELT energy_mask not cleared -> opus::encoder::tests::test_reset_clears_prev_channels_dred_and_energy_masking FAILED "C reset zeroes prev_channels" (left 2, right 0). Restored: green.
 
 ## Notes
 
