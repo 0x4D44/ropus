@@ -6,15 +6,16 @@
 - **Area:** silk/decoder
 - **Raised:** 2026-12-20T12:54:37Z
 - **Discovery source:** Agent
-- **Owner:** -
-- **Owner role:** -
-- **Owner run:** -
-- **Owner host:** -
-- **Owner branch:** -
-- **Owner base:** -
-- **Owner fingerprint:** -
-- **Owner since:** -
-- **Owner until:** -
+- **Owner:** deltic:manual
+- **Owner role:** verify
+- **Owner run:** verify-20261220T211832Z-e651925b
+- **Owner host:** NMI
+- **Owner branch:** task/bug-ROP-BUG-NMI-00015-run-verify-20261220T211832Z-e651925b
+- **Owner base:** d8c32df27850974fcd34e760047f03a17dd7d6c0
+- **Owner fingerprint:** sha256:3749be56fb6a6a492f5c77981b7f556d31ea89df5873fcb44fbd30706aac813e
+- **Owner since:** 2026-12-20T21:18:32Z
+- **Owner until:** 2026-12-21T01:18:32Z
+- **Owner session:** NMI/12584cbd-6407-4f5f-99c3-ee3a40a2935c (run verify-20261220T211832Z-e651925b)
 - **Verify retry after:** -
 - **Held branch:** -
 - **Legacy fixed run:** -
