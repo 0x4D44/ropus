@@ -1,26 +1,25 @@
 # ROP-BUG-NMI-00031 — SILK 10 ms pitch stage 3 checks lag limit with the 10 ms codebook; C uses the 20 ms one
 
-- **State:** Fixed
+- **State:** Closed
 - **Priority:** Should
 - **Severity:** Medium
 - **Area:** silk/encoder
 - **Raised:** 2026-12-20T12:58:31Z
 - **Discovery source:** Agent
-- **Owner:** deltic:manual
-- **Owner role:** verify
-- **Owner run:** verify-20261220T211728Z-f18286b4
-- **Owner host:** NMI
-- **Owner branch:** task/bug-ROP-BUG-NMI-00031-run-verify-20261220T211728Z-f18286b4
-- **Owner base:** 0f44651fbcdad39ed4d16c3d06bc4546990d0533
-- **Owner fingerprint:** sha256:e389addeab31502e8e0d357787b8138953d31eda2cabbd757b820e21cf5337cb
-- **Owner since:** 2026-12-20T21:17:28Z
-- **Owner until:** 2026-12-21T01:17:28Z
-- **Owner session:** NMI/12584cbd-6407-4f5f-99c3-ee3a40a2935c (run verify-20261220T211728Z-f18286b4)
+- **Owner:** -
+- **Owner role:** -
+- **Owner run:** -
+- **Owner host:** -
+- **Owner branch:** -
+- **Owner base:** -
+- **Owner fingerprint:** -
+- **Owner since:** -
+- **Owner until:** -
 - **Verify retry after:** -
 - **Held branch:** -
 - **Legacy fixed run:** -
 - **Attempts:** fix=0, doubt=0, indeterminate=0
-- **State history:** Open (2026-12-20T12:58:31Z, raised via `deltic bugs new --land` model=claude-opus-5-5@medium) -> Fixed (2026-12-20T14:11:54Z, deltic:auto role=fix run=fix-20261220T135637Z-82055db3 branch=task/bug-ROP-BUG-NMI-00031-run-fix-20261220T135637Z-82055db3 code=cf8dce88b2f7362897bfcdf2f54e7c723a7e428c gate=manual)
+- **State history:** Open (2026-12-20T12:58:31Z, raised via `deltic bugs new --land` model=claude-opus-5-5@medium) -> Fixed (2026-12-20T14:11:54Z, deltic:auto role=fix run=fix-20261220T135637Z-82055db3 branch=task/bug-ROP-BUG-NMI-00031-run-fix-20261220T135637Z-82055db3 code=cf8dce88b2f7362897bfcdf2f54e7c723a7e428c gate=manual) -> Closed (2026-12-20T21:36:08Z, deltic:manual role=verify run=verify-20261220T211728Z-f18286b4 verified_fix_run=fix-20261220T135637Z-82055db3 verdict=close)
 
 ## Observation
 
@@ -53,5 +52,9 @@ differed (e.g. C contour 6 pitch [288, 286], Rust contour 0 [287, 287]).
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Deltic-Lane-Tip: 61b5c7d83b95657a13e0a70bab54c04dc76ed0c3
+
+### Verification summary (2026-12-20T21:36:08Z, deltic:manual run=verify-20261220T211728Z-f18286b4 verified_fix_run=fix-20261220T135637Z-82055db3 verdict=close)
+
+Verifier note: Manual verify: Verified on trunk 6b1bcf7 (fix cf8dce8). C pitch_analysis_core_FIX.c:529 uses silk_CB_lags_stage3[0][j] in the max_lag check; Rust now unconditional SILK_CB_LAGS_STAGE3[0][j], 10 ms table still used for pitch_out. harness silk_pitch_differential::pitch_10ms_near_max_lag_matches_c green; with the use_20ms_3 ? 20ms : 10ms selection restored it fails "Rust vs C ... differ in 108 cases" (e.g. p_mid=280 slope=-5: C contour 6 [288,286], Rust contour 0 [287,287]). Restored, green.
 
 ## Notes
