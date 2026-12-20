@@ -1,26 +1,25 @@
 # ROP-BUG-NMI-00013 — SILK stereo decode on lost/FEC frames ignores C has_side and prev_decode_only_middle rules
 
-- **State:** Fixed
+- **State:** Closed
 - **Priority:** Should
 - **Severity:** High
 - **Area:** silk/decoder
 - **Raised:** 2026-12-20T12:54:08Z
 - **Discovery source:** Agent
-- **Owner:** deltic:manual
-- **Owner role:** verify
-- **Owner run:** verify-20261220T210814Z-dc08c5cf
-- **Owner host:** NMI
-- **Owner branch:** task/bug-ROP-BUG-NMI-00013-run-verify-20261220T210814Z-dc08c5cf
-- **Owner base:** 7295e7e17be0b331eab90197ad3e9915b0818128
-- **Owner fingerprint:** sha256:348c88f57dc41acbb6d1018eb2d7af9bb1546a29db8a690bee9141317103154e
-- **Owner since:** 2026-12-20T21:08:14Z
-- **Owner until:** 2026-12-21T01:08:14Z
-- **Owner session:** NMI/12584cbd-6407-4f5f-99c3-ee3a40a2935c (run verify-20261220T210814Z-dc08c5cf)
+- **Owner:** -
+- **Owner role:** -
+- **Owner run:** -
+- **Owner host:** -
+- **Owner branch:** -
+- **Owner base:** -
+- **Owner fingerprint:** -
+- **Owner since:** -
+- **Owner until:** -
 - **Verify retry after:** -
 - **Held branch:** -
 - **Legacy fixed run:** -
 - **Attempts:** fix=0, doubt=0, indeterminate=0
-- **State history:** Open (2026-12-20T12:54:08Z, raised via `deltic bugs new --land` model=claude-opus-5-5@medium) -> Fixed (2026-12-20T15:06:58Z, deltic:auto role=fix run=fix-20261220T135612Z-9b77ba8f branch=task/bug-ROP-BUG-NMI-00013-run-fix-20261220T135612Z-9b77ba8f code=da457eae4c545e16d16e475b1710aa976df93980 gate=manual)
+- **State history:** Open (2026-12-20T12:54:08Z, raised via `deltic bugs new --land` model=claude-opus-5-5@medium) -> Fixed (2026-12-20T15:06:58Z, deltic:auto role=fix run=fix-20261220T135612Z-9b77ba8f branch=task/bug-ROP-BUG-NMI-00013-run-fix-20261220T135612Z-9b77ba8f code=da457eae4c545e16d16e475b1710aa976df93980 gate=manual) -> Closed (2026-12-20T21:37:02Z, deltic:manual role=verify run=verify-20261220T210814Z-dc08c5cf verified_fix_run=fix-20261220T135612Z-9b77ba8f verdict=close)
 
 ## Observation
 
@@ -62,5 +61,9 @@ old flag clearing on a lost frame; it now asserts C's behaviour (flag kept,
 side not concealed, so lag_prev stays at the reset value 100).
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+### Verification summary (2026-12-20T21:37:02Z, deltic:manual run=verify-20261220T210814Z-dc08c5cf verified_fix_run=fix-20261220T135612Z-9b77ba8f verdict=close)
+
+Verifier note: Manual verify: Verified on trunk 908f6fe (contains fix da457eae) vs C ref dec_API.c:324-329 and :466-472: has_side computed as C, prev_decode_only_middle updated only when not lost. Green with fix: test_silk_decode_lost_after_mid_only_skips_side_and_keeps_flag, test_silk_decode_stereo_transition_resets_side_channel_state. With decoder.rs hunks 1-2 reversed: first fails "side channel must not be concealed after a mid-only frame" (left 2, right 1); second fails lag_prev (left 0, right 100). Restored, diff clean. Gap: LBRR/FEC triggers (b)/(c) not covered by a test; code matches C literally.
 
 ## Notes
