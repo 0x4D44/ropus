@@ -49,7 +49,7 @@ use ropus::opus::encoder::{
     OPUS_APPLICATION_AUDIO, OPUS_APPLICATION_RESTRICTED_LOWDELAY, OPUS_APPLICATION_VOIP, OPUS_AUTO,
     OpusEncoder,
 };
-use ropus::opus::multistream::{OpusMSDecoder, OpusMSEncoder};
+use ropus::opus::multistream::{OpusMSDecoder, OpusMSEncoder, OpusProjectionEncoder};
 
 use std::os::raw::c_int;
 
@@ -128,6 +128,25 @@ unsafe extern "C" {
         decode_fec: c_int,
     ) -> c_int;
     fn opus_multistream_decoder_destroy(st: *mut std::ffi::c_void);
+
+    fn opus_projection_ambisonics_encoder_create(
+        fs: i32,
+        channels: c_int,
+        mapping_family: c_int,
+        streams: *mut c_int,
+        coupled_streams: *mut c_int,
+        application: c_int,
+        error: *mut c_int,
+    ) -> *mut u8;
+    fn opus_projection_encode(
+        st: *mut u8,
+        pcm: *const i16,
+        frame_size: c_int,
+        data: *mut u8,
+        max_data_bytes: i32,
+    ) -> i32;
+    fn opus_projection_encoder_destroy(st: *mut u8);
+    fn opus_projection_encoder_ctl(st: *mut u8, request: c_int, ...) -> c_int;
 }
 
 // CTL request codes used here. Values come from `opus_defines.h` /
@@ -1093,6 +1112,72 @@ fn test_multistream_grid_4ch_family2_ambisonic() {
         pcm.extend_from_slice(&extra);
     }
     run_multistream_cell("ms/4ch-fam2-foa", 4, 2, &pcm, 10, 3);
+}
+
+#[test]
+fn test_projection_foa_cx10_matches_c() {
+    // ROP-BUG-NMI-00026: at complexity 10 the tonality analysis runs, and
+    // C feeds it the raw (unmixed) ambisonic input, not the mixed streams.
+    let label = "proj/foa-cx10";
+    let sr: i32 = 48_000;
+    let channels: i32 = 4;
+    let frame_size: i32 = 960;
+    let wav = read_wav_i16(&["ambisonic", "ambisonic_order1_100ms.wav"]);
+    assert_eq!(wav.channels, 4);
+    let mut pcm = wav.samples;
+    pcm.extend_from_slice(&patterned_pcm_nch(960, 4, 71, 5));
+
+    let (mut rust_enc, streams, _) =
+        OpusProjectionEncoder::new(sr, channels, 3, OPUS_APPLICATION_AUDIO)
+            .unwrap_or_else(|e| panic!("[{label}] Rust create failed: {e}"));
+    let _ = rust_enc.set_complexity(10);
+    let c_enc = unsafe {
+        let mut err: c_int = 0;
+        let mut cs: c_int = 0;
+        let mut cc: c_int = 0;
+        let enc = opus_projection_ambisonics_encoder_create(
+            sr,
+            channels,
+            3,
+            &mut cs,
+            &mut cc,
+            OPUS_APPLICATION_AUDIO,
+            &mut err,
+        );
+        assert!(!enc.is_null() && err == 0, "[{label}] C create err={err}");
+        assert_eq!(cs, streams, "[{label}] stream count");
+        opus_projection_encoder_ctl(enc, OPUS_SET_COMPLEXITY_REQUEST, 10 as c_int);
+        enc
+    };
+
+    let frame_samples = frame_size as usize * channels as usize;
+    let max_packet = (4000 * streams) as usize;
+    for (f, frame) in pcm.chunks_exact(frame_samples).enumerate() {
+        let mut rust_buf = vec![0u8; max_packet];
+        let n = rust_enc
+            .encode(frame, frame_size, &mut rust_buf, max_packet as i32)
+            .unwrap_or_else(|e| panic!("[{label}/frame{f}] Rust encode failed: {e}"));
+        rust_buf.truncate(n as usize);
+        let c_packet = unsafe {
+            let mut buf = vec![0u8; max_packet];
+            let m = opus_projection_encode(
+                c_enc,
+                frame.as_ptr(),
+                frame_size,
+                buf.as_mut_ptr(),
+                max_packet as i32,
+            );
+            assert!(m > 0, "[{label}/frame{f}] C encode returned {m}");
+            buf.truncate(m as usize);
+            buf
+        };
+        assert_eq!(
+            rust_buf, c_packet,
+            "[{label}/frame{f}] compressed bytes mismatch"
+        );
+    }
+
+    unsafe { opus_projection_encoder_destroy(c_enc) };
 }
 
 #[test]

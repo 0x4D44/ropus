@@ -972,14 +972,18 @@ impl OpusMSEncoder {
         data: &mut [u8],
         max_data_bytes: i32,
     ) -> Result<i32, i32> {
-        self.encode_native(pcm, frame_size, data, max_data_bytes, 16)
+        self.encode_native(pcm, pcm, frame_size, data, max_data_bytes, 16)
     }
 
     /// Internal encode — top-level multistream encoding orchestrator.
     /// Matches C `opus_multistream_encode_native` (fixed-point, no analysis downmix).
+    /// `pcm` is the interleaved stream-channel input that gets coded;
+    /// `analysis_src` is the caller's raw input that C hands to
+    /// `run_analysis` (they differ only for projection, which mixes first).
     fn encode_native(
         &mut self,
         pcm: &[i16],
+        analysis_src: &[i16],
         analysis_frame_size: i32,
         data: &mut [u8],
         max_data_bytes: i32,
@@ -1090,7 +1094,10 @@ impl OpusMSEncoder {
         let mut data_offset: usize = 0;
         let mut tmp_data = [0u8; MS_FRAME_TMP];
         let analysis_pcm = unsafe {
-            core::slice::from_raw_parts(pcm.as_ptr() as *const u8, std::mem::size_of_val(pcm))
+            core::slice::from_raw_parts(
+                analysis_src.as_ptr() as *const u8,
+                std::mem::size_of_val(analysis_src),
+            )
         };
 
         for s in 0..self.layout.nb_streams as usize {
@@ -2295,6 +2302,7 @@ impl OpusProjectionEncoder {
 
         // Validate the frame size as the nested multistream encoder does
         // (C frame_size_select) before sizing the mixed PCM buffer.
+        let raw_frame_size = frame_size;
         let frame_size = frame_size_select(
             frame_size,
             self.ms_encoder.variable_duration,
@@ -2321,9 +2329,10 @@ impl OpusProjectionEncoder {
             );
         }
 
-        // Encode the mixed buffer using the multistream encoder
+        // Encode the mixed buffer; like C, analysis sees the raw input and
+        // the caller's frame_size.
         self.ms_encoder
-            .encode(&mixed, frame_size, data, max_data_bytes)
+            .encode_native(&mixed, pcm, raw_frame_size, data, max_data_bytes, 16)
     }
 
     /// Get the demixing matrix size (for Ogg encapsulation).
