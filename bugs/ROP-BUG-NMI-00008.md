@@ -43,3 +43,5 @@ Evidence fingerprint: `manual:v1:opusencoder-reset-leaves-prev-channels-dred-dur
 <unfixed — raised only>
 
 ## Notes
+
+- 2026-12-20 (same CR pass, claude-opus-5-5): same cause one layer down. CeltEncoder::reset (celt/encoder.rs:3422-3456) never clears energy_mask; C celt_encoder.c clears from ENCODER_RESET_START (rng, :90) which includes energy_mask (:123), so OPUS_RESET_STATE nulls it. The Opus encoder resets CELT on mode change and before the SILK->CELT redundancy frame (C opus_encoder.c:2481, :2523; Rust opus/encoder.rs:3465, :3544), so in C those encodes run with no mask (no surround_dynalloc, surround_masking/trim 0) while Rust applies the stale surround mask. Trigger: 6ch family-1 surround encoder, frame 1 forced HYBRID, frame 2 forced CELT_ONLY (redundancy frame), frame 3 CELT: dynalloc offsets and VBR target differ. Fix: self.energy_mask = None in CeltEncoder::reset (multistream re-sends the mask every frame).

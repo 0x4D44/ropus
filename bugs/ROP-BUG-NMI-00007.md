@@ -37,3 +37,5 @@ Evidence fingerprint: `manual:v1:dred-parse-with-negative-max-dred-samples-decod
 <unfixed — raised only>
 
 ## Notes
+
+- 2026-12-20 (same CR pass, claude-opus-5-5): also opus/dred.rs:145-146 `let offset = 100 * max_dred_samples / sampling_rate;` overflows (debug panic) for max_dred_samples around 30_000_000; C has signed-overflow UB there. Fix in the same change: reject max_dred_samples < 0 with OPUS_BAD_ARG and compute offset in i64 or saturate.

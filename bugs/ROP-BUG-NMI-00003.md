@@ -39,3 +39,5 @@ Evidence fingerprint: `manual:v1:public-celt-vq-alg-quant-writes-past-fixed-176-
 <unfixed — raised only>
 
 ## Notes
+
+- 2026-12-20 (same CR pass, claude-opus-5-5): more instances of the same cause (public safe CELT DSP fns reaching uc!/get_unchecked with caller-controlled lengths). celt/simd.rs:52-66 xcorr_kernel_simd guards only with debug_assert!; pub fn celt::pitch::xcorr_kernel and celt_pitch_xcorr (pitch.rs:124, :163) are reachable from safe code. Release-build triggers: ropus::celt::pitch::xcorr_kernel(&[1,2,3], &[0;3], &mut [0;4], 3) reads y[3..5] out of bounds; ropus::celt::lpc::celt_autocorr(&[0,0], &mut [0;5], None, 0, 4, 2) wraps fast_n = n - lag (lpc.rs:121-130) to ~2^64 and reads far past the input. Not reachable from packet data. Fix together: pub(crate) for these entry points (and celt_fir/celt_iir), or real assert!s at entry (assert!(lag < n) in celt_autocorr).
