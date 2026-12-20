@@ -2137,8 +2137,9 @@ impl MappingMatrix {
             for row in 0..output_rows {
                 let tmp = (self.data[self.idx(row, input_row)] as i32) * input_sample;
                 let out_idx = (output_rows as usize) * i + row as usize;
-                // Accumulate with rounding: += (tmp + 16384) >> 15
-                output[out_idx] = sat16(output[out_idx] as i32 + ((tmp + 16384) >> 15));
+                // Accumulate with rounding: += (tmp + 16384) >> 15, stored
+                // into int16 with C's wrapping conversion (no saturation).
+                output[out_idx] = (output[out_idx] as i32 + ((tmp + 16384) >> 15)) as i16;
             }
         }
     }
@@ -2890,6 +2891,24 @@ mod tests {
         assert!((output[1] as i32 - 2000).abs() <= 1);
         assert!((output[2] as i32 - 3000).abs() <= 1);
         assert!((output[3] as i32 - 4000).abs() <= 1);
+    }
+
+    #[test]
+    fn test_mapping_matrix_multiply_out_wraps_like_c() {
+        // ROP-BUG-NMI-00025: C mapping_matrix_multiply_channel_out_short
+        // accumulates into opus_int16 with `+=`, which wraps. Two full-scale
+        // columns sum to 55998 -> C stores -9538, not 32767.
+        let data: [i16; 2] = [32767, 32767]; // 1 row x 2 cols
+        let mat = MappingMatrix::new(1, 2, 0, &data);
+        let input: [i16; 2] = [28000, 28000]; // 2 channels, 1 sample
+        let mut output = [0i16; 1];
+        mat.multiply_channel_out_short(&input, 0, 2, &mut output, 1, 1);
+        assert_eq!(output[0], 27999);
+        mat.multiply_channel_out_short(&input, 1, 2, &mut output, 1, 1);
+        assert_eq!(
+            output[0], -9538,
+            "demix accumulation must wrap int16 like C"
+        );
     }
 
     #[test]
