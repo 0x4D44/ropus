@@ -1,26 +1,25 @@
 # ROP-BUG-NMI-00021 — api::Decoder::decode with an empty packet conceals the whole output buffer (e.g. 120 ms)
 
-- **State:** Fixed
+- **State:** Closed
 - **Priority:** Should
 - **Severity:** Medium
 - **Area:** api
 - **Raised:** 2026-12-20T12:55:59Z
 - **Discovery source:** Agent
-- **Owner:** deltic:manual
-- **Owner role:** verify
-- **Owner run:** verify-20261220T223719Z-9e7df406
-- **Owner host:** NMI
-- **Owner branch:** task/bug-ROP-BUG-NMI-00021-run-verify-20261220T223719Z-9e7df406
-- **Owner base:** 3a6c4ddc2c65e45d3a1b6323aef82551442567ae
-- **Owner fingerprint:** sha256:737a6209fadc8665b1d0df396b33f54c60523bc7fbb6b8918406b21086914820
-- **Owner since:** 2026-12-20T22:37:19Z
-- **Owner until:** 2026-12-21T02:37:19Z
-- **Owner session:** NMI/12584cbd-6407-4f5f-99c3-ee3a40a2935c (run verify-20261220T223719Z-9e7df406)
+- **Owner:** -
+- **Owner role:** -
+- **Owner run:** -
+- **Owner host:** -
+- **Owner branch:** -
+- **Owner base:** -
+- **Owner fingerprint:** -
+- **Owner since:** -
+- **Owner until:** -
 - **Verify retry after:** -
 - **Held branch:** -
 - **Legacy fixed run:** -
 - **Attempts:** fix=0, doubt=0, indeterminate=0
-- **State history:** Open (2026-12-20T12:55:59Z, raised via `deltic bugs new --land` model=claude-opus-5-5@medium) -> Fixed (2026-12-20T21:34:01Z, deltic:auto role=fix run=fix-20261220T205903Z-ba8d9972 branch=task/bug-ROP-BUG-NMI-00021-run-fix-20261220T205903Z-ba8d9972 code=3a079691ad8fdac2034ec190d3380913e75c133f gate=manual)
+- **State history:** Open (2026-12-20T12:55:59Z, raised via `deltic bugs new --land` model=claude-opus-5-5@medium) -> Fixed (2026-12-20T21:34:01Z, deltic:auto role=fix run=fix-20261220T205903Z-ba8d9972 branch=task/bug-ROP-BUG-NMI-00021-run-fix-20261220T205903Z-ba8d9972 code=3a079691ad8fdac2034ec190d3380913e75c133f gate=manual) -> Closed (2026-12-20T22:45:25Z, deltic:manual role=verify run=verify-20261220T223719Z-9e7df406 verified_fix_run=fix-20261220T205903Z-ba8d9972 verdict=close)
 
 ## Observation
 
@@ -49,5 +48,9 @@ Test: api::tests::plc_conceals_last_packet_duration_not_buffer_capacity,
 api::tests::plc_before_any_packet_conceals_20ms.
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+### Verification summary (2026-12-20T22:45:25Z, deltic:manual run=verify-20261220T223719Z-9e7df406 verified_fix_run=fix-20261220T205903Z-ba8d9972 verdict=close)
+
+Verifier note: Manual verify: Verified on trunk 4ba1ef0 (fix 3a07969) against partner decision (one frame of last packet duration, 20 ms before any packet, capped by output). Original trigger: decode 20 ms packet into 5760 buf then decode(&[]) now returns 960 (was 5760) and matches C OpusDecoder PLC samples. Mutant: frame_size_for always returns buffer capacity -> api::tests::plc_conceals_last_packet_duration_not_buffer_capacity FAILED api.rs:1438 "PLC must conceal one 20 ms frame, not the buffer" left 5760 right 960; plc_before_any_packet_conceals_20ms FAILED Ok(1920) vs Ok(320); restored -> both ok. ropus-tools-core tests green (170+4+23).
 
 ## Notes
