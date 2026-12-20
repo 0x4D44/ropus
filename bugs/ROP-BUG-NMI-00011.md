@@ -38,3 +38,5 @@ Evidence fingerprint: `manual:v1:celt-exp2-lacks-c-s-opus-val16-truncation-hybri
 <unfixed — raised only>
 
 ## Notes
+
+- 2026-12-20 (gap CR pass, claude-opus-5-5): second trigger at the same line, low rate. 48 kHz mono, VBR, forced hybrid, SWB, set_bitrate(2000), 20 ms: total_bitRate 1600, silk 1633, celt_rate -33; C HB_gain ~ -733 (opus_val16, no clamp), Rust imax(0, ..) gives 0; prev_hb_gain carries the difference into gain_fade on the next frame. Fix: drop the clamp and store as opus_val16 together with the truncation fix.

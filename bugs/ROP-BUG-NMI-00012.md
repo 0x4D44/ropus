@@ -48,3 +48,11 @@ Evidence fingerprint: `manual:v1:codec-hot-paths-heap-allocate-every-frame-celt-
 <unfixed — raised only>
 
 ## Notes
+
+- 2026-12-20 (gap CR pass, claude-opus-5-5): SILK encoder instances. silk/encoder.rs:4212 in silk_noise_shape_quantizer_del_dec's per-sample loop, each state replacement does `let saved: Vec<i32> = dst.s_lpc_q14[..i].to_vec();` (C does one partial memcpy from offset i): up to 320 allocations per 20 ms 16 kHz frame at complexity >= 2. Also per frame/subframe: :4293-4295, :4396, :4530-4532, :4579 (s_ltp_q15, s_ltp, x_sc_q10, ps_del_dec, xq_src to_vec), :2216, :2223, :2229-2230, :2291-2292 (six Vecs per NLSF encode), :2991, :2995-2996 (three per silk_encode_pulses). Fix: copy only the tail fields in place; fixed MAX_* stack arrays or encoder-held scratch.
+
+- 2026-12-20 (gap CR pass, claude-opus-5-5): SILK encoder analysis kernels and resampler. silk/encoder.rs:4656 silk_autocorr builds a Vec<i32> then celt_autocorr copies again; :4942 residual_energy_fix lpc_res Vec; ~:5000 residual_energy16_covar cn Vec; silk/common.rs:781 down2_3 vec![0i32; 484]; silk/decoder.rs:2033 and :2106 down_fir / iir_fir buf Vec (run per frame by encoder and decoder). C uses stack ALLOC/VLA.
+
+- 2026-12-20 (gap CR pass, claude-opus-5-5): DNN instances. dnn/fargan.rs:650, :667, :699, :722, :748 (per subframe); dnn/core.rs:632-633 (every GRU call), :670/:683 (GLU), :736/:767 (conv1d), :1310-1352 (adaconv, 9 Vecs per frame), :1440-1489 (adacomb), :1569-1592 (adashape). About 60 heap allocations per 10 ms FARGAN frame on the neural PLC / DRED decode path. C uses fixed stack arrays.
+
+- 2026-12-20 (gap CR pass, claude-opus-5-5): Opus encoder frame core. opus/encoder.rs:2776 vec![0i16; pcm_buf_len] every frame; :3480 dummy_buf vec (up to 1276 bytes) every CELT/hybrid frame; :2840 pcm_f32 Vec per frame with DRED on; :3400 redundancy_frame; :3066/:3089 window and delay_buffer .to_vec() on SILK prefill. C: stack ALLOC (opus_encoder.c:1966, :2297).
