@@ -6,15 +6,16 @@
 - **Area:** dnn/lpcnet
 - **Raised:** 2026-12-20T14:03:05Z
 - **Discovery source:** Agent
-- **Owner:** -
-- **Owner role:** -
-- **Owner run:** -
-- **Owner host:** -
-- **Owner branch:** -
-- **Owner base:** -
-- **Owner fingerprint:** -
-- **Owner since:** -
-- **Owner until:** -
+- **Owner:** deltic:manual
+- **Owner role:** verify
+- **Owner run:** verify-20261220T223932Z-e43afb52
+- **Owner host:** NMI
+- **Owner branch:** task/bug-ROP-BUG-NMI-00035-run-verify-20261220T223932Z-e43afb52
+- **Owner base:** f07ab1c7c2093231c2f1bf53d3e91f8ec7a07edb
+- **Owner fingerprint:** sha256:b9fe273d2b5079e0935848e4a60958196cc50da665c2b65d718a0ca90f47640e
+- **Owner since:** 2026-12-20T22:39:32Z
+- **Owner until:** 2026-12-21T02:39:32Z
+- **Owner session:** NMI/12584cbd-6407-4f5f-99c3-ee3a40a2935c (run verify-20261220T223932Z-e43afb52)
 - **Verify retry after:** -
 - **Held branch:** -
 - **Legacy fixed run:** -
