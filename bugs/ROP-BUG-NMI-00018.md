@@ -1,26 +1,25 @@
 # ROP-BUG-NMI-00018 — Public CELT encode entry sizes the range coder from the buffer, not nb_compressed_bytes
 
-- **State:** Fixed
+- **State:** Closed
 - **Priority:** Could
 - **Severity:** Low
 - **Area:** celt/encoder
 - **Raised:** 2026-12-20T12:55:21Z
 - **Discovery source:** Agent
-- **Owner:** deltic:manual
-- **Owner role:** verify
-- **Owner run:** verify-20261220T223559Z-5cd43787
-- **Owner host:** NMI
-- **Owner branch:** task/bug-ROP-BUG-NMI-00018-run-verify-20261220T223559Z-5cd43787
-- **Owner base:** 67f831d5695e3862c29c05a38338fb0bdb7091d2
-- **Owner fingerprint:** sha256:b2ad21d5974202de53b715d04d312265985f8dbcac87a7ea69a45c3aac88e49c
-- **Owner since:** 2026-12-20T22:35:59Z
-- **Owner until:** 2026-12-21T02:35:59Z
-- **Owner session:** NMI/12584cbd-6407-4f5f-99c3-ee3a40a2935c (run verify-20261220T223559Z-5cd43787)
+- **Owner:** -
+- **Owner role:** -
+- **Owner run:** -
+- **Owner host:** -
+- **Owner branch:** -
+- **Owner base:** -
+- **Owner fingerprint:** -
+- **Owner since:** -
+- **Owner until:** -
 - **Verify retry after:** -
 - **Held branch:** -
 - **Legacy fixed run:** -
 - **Attempts:** fix=0, doubt=0, indeterminate=0
-- **State history:** Open (2026-12-20T12:55:21Z, raised via `deltic bugs new --land` model=claude-opus-5-5@medium) -> Fixed (2026-12-20T21:30:43Z, deltic:auto role=fix run=fix-20261220T210708Z-9b666a61 branch=task/bug-ROP-BUG-NMI-00018-run-fix-20261220T210708Z-9b666a61 code=3573343e986fa60a047ffb077333232d4b47cc89 gate=manual)
+- **State history:** Open (2026-12-20T12:55:21Z, raised via `deltic bugs new --land` model=claude-opus-5-5@medium) -> Fixed (2026-12-20T21:30:43Z, deltic:auto role=fix run=fix-20261220T210708Z-9b666a61 branch=task/bug-ROP-BUG-NMI-00018-run-fix-20261220T210708Z-9b666a61 code=3573343e986fa60a047ffb077333232d4b47cc89 gate=manual) -> Closed (2026-12-20T22:45:10Z, deltic:manual role=verify run=verify-20261220T223559Z-5cd43787 verified_fix_run=fix-20261220T210708Z-9b666a61 verdict=close)
 
 ## Observation
 
@@ -47,5 +46,9 @@ Test: celt::encoder::tests::encode_sizes_range_coder_from_nb_compressed_bytes
 (before: "frame differs with a larger buffer").
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+### Verification summary (2026-12-20T22:45:10Z, deltic:manual run=verify-20261220T223559Z-5cd43787 verified_fix_run=fix-20261220T210708Z-9b666a61 verdict=close)
+
+Verifier note: Manual verify: Verified on trunk 4ba1ef0 (fix 3573343). C ref celt_encoder.c:1898,1931 ec_enc_init(compressed, nbCompressedBytes) after the 1275 cap; Rust sizes local coder to min(clamped nb, buf len) and core shrinks as C. Mutant: RangeEncoder::new(compressed) -> celt::encoder::tests::encode_sizes_range_coder_from_nb_compressed_bytes FAILED encoder.rs:3784 "frame differs with a larger buffer"; restored -> ok. Residual (not minted, reported to lead): the record's secondary notes (short pcm slice panic, frame_size*upsample overflow on the public entry) are not addressed by this fix.
 
 ## Notes
