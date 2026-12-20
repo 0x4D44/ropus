@@ -254,6 +254,34 @@ fn test_garbage_hybrid_swb_decode_matches_c_reference() {
 }
 
 // -----------------------------------------------------------------------------
+// ROP-BUG-NMI-00017: hybrid redundancy sanity branch must conceal CELT
+// -----------------------------------------------------------------------------
+
+/// A hybrid FB 20 ms stereo packet (SILK->CELT redundancy frame from the
+/// encoder, truncated to 60 bytes) whose redundancy length exceeds what is
+/// left, so opus_decode_frame's sanity branch sets len = 0. C then hands
+/// CELT len 0 and conceals; the CELT layer must not decode from the range
+/// coder.
+#[test]
+fn test_hybrid_redundancy_sanity_branch_conceals_celt_like_c() {
+    let packet: [u8; 60] = [
+        124, 135, 253, 191, 254, 84, 28, 69, 218, 65, 126, 147, 14, 63, 154, 18, 249, 92, 77, 122,
+        114, 67, 173, 242, 94, 239, 18, 39, 209, 215, 13, 53, 120, 209, 66, 224, 155, 196, 193,
+        175, 24, 6, 153, 170, 59, 9, 116, 160, 239, 18, 193, 142, 24, 27, 126, 109, 94, 86, 67,
+        103,
+    ];
+    let (sr, ch, fs) = (48000, 2, 960);
+    let mut rust_dec = OpusDecoder::new(sr, ch).unwrap();
+    let mut rust_pcm = vec![0i16; fs as usize * ch as usize];
+    let rust_ret = rust_dec.decode(Some(&packet), &mut rust_pcm, fs, false);
+
+    let c_pcm = c_ref_decode(&packet, sr, ch).unwrap();
+    assert_eq!(rust_ret, Ok((c_pcm.len() / ch as usize) as i32));
+    let first_diff = rust_pcm.iter().zip(&c_pcm).position(|(r, c)| r != c);
+    assert_eq!(first_diff, None, "first PCM sample where Rust and C differ");
+}
+
+// -----------------------------------------------------------------------------
 // Sequential VOIP decode differential (redundancy / mode transitions)
 // -----------------------------------------------------------------------------
 

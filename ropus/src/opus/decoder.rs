@@ -1057,8 +1057,13 @@ impl OpusDecoder {
             if mode != self.prev_mode && self.prev_mode > 0 && !self.prev_redundancy {
                 self.celt_dec.reset();
             }
-            // Decode CELT (pass None for data when doing FEC)
-            let celt_data = if decode_fec { None } else { data };
+            // Decode CELT (pass None for data when doing FEC). Like C, pass
+            // the length left after redundancy: len <= 1 makes CELT conceal.
+            let celt_data = if decode_fec {
+                None
+            } else {
+                data.map(|d| &d[..len as usize])
+            };
             // Neural PLC on CELT lost frames. The CELT path will only
             // flip to FRAME_PLC_NEURAL when weights have been loaded.
             let celt_lpcnet: crate::celt::decoder::DnnPlcArg<'_> = Some(self.lpcnet.as_mut());
