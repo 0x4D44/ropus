@@ -1,26 +1,25 @@
 # ROP-BUG-NMI-00023 — opus_packet_get_bandwidth/_samples_per_frame/_nb_channels panic on an empty slice
 
-- **State:** Fixed
+- **State:** Closed
 - **Priority:** Could
 - **Severity:** Low
 - **Area:** opus/decoder
 - **Raised:** 2026-12-20T12:56:33Z
 - **Discovery source:** Agent
-- **Owner:** deltic:manual
-- **Owner role:** verify
-- **Owner run:** verify-20261220T223918Z-663221ba
-- **Owner host:** NMI
-- **Owner branch:** task/bug-ROP-BUG-NMI-00023-run-verify-20261220T223918Z-663221ba
-- **Owner base:** 9ac4d7775a66a916f15c71601b10725152aa8446
-- **Owner fingerprint:** sha256:fe266063bb5867320d94e4f919e867ddbd8a6b34e4235a33284f37d428e90338
-- **Owner since:** 2026-12-20T22:39:18Z
-- **Owner until:** 2026-12-21T02:39:18Z
-- **Owner session:** NMI/12584cbd-6407-4f5f-99c3-ee3a40a2935c (run verify-20261220T223918Z-663221ba)
+- **Owner:** -
+- **Owner role:** -
+- **Owner run:** -
+- **Owner host:** -
+- **Owner branch:** -
+- **Owner base:** -
+- **Owner fingerprint:** -
+- **Owner since:** -
+- **Owner until:** -
 - **Verify retry after:** -
 - **Held branch:** -
 - **Legacy fixed run:** -
 - **Attempts:** fix=0, doubt=0, indeterminate=0
-- **State history:** Open (2026-12-20T12:56:33Z, raised via `deltic bugs new --land` model=claude-opus-5-5@medium) -> Fixed (2026-12-20T21:34:27Z, deltic:auto role=fix run=fix-20261220T211212Z-b3216436 branch=task/bug-ROP-BUG-NMI-00023-run-fix-20261220T211212Z-b3216436 code=9e1984163d92a9cdeae98cd8b75056b82314dfd6 gate=manual)
+- **State history:** Open (2026-12-20T12:56:33Z, raised via `deltic bugs new --land` model=claude-opus-5-5@medium) -> Fixed (2026-12-20T21:34:27Z, deltic:auto role=fix run=fix-20261220T211212Z-b3216436 branch=task/bug-ROP-BUG-NMI-00023-run-fix-20261220T211212Z-b3216436 code=9e1984163d92a9cdeae98cd8b75056b82314dfd6 gate=manual) -> Closed (2026-12-20T22:45:53Z, deltic:manual role=verify run=verify-20261220T223918Z-663221ba verified_fix_run=fix-20261220T211212Z-b3216436 verdict=close)
 
 ## Observation
 
@@ -47,5 +46,9 @@ Test: opus::decoder::tests::toc_helpers_reject_empty_packet.
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Deltic-Lane-Tip: 9da137750a205d878138b3b3b9760f3298fa5e95
+
+### Verification summary (2026-12-20T22:45:53Z, deltic:manual run=verify-20261220T223918Z-663221ba verified_fix_run=fix-20261220T211212Z-b3216436 verdict=close)
+
+Verifier note: Manual verify: Verified on trunk 4ba1ef0 (fix 9e19841) against partner decision (i32 error on empty input): bandwidth/nb_channels -> OPUS_INVALID_PACKET, samples_per_frame -> OPUS_BAD_ARG; no C behaviour (C reads OOB). Mutant: data.first() guards replaced by data[0] in the three helpers -> opus::decoder::tests::toc_helpers_reject_empty_packet FAILED decoder.rs:111 "index out of bounds: the len is 0 but the index is 0" (the recorded panic); restored -> ok. Internal parse path already guards len==0.
 
 ## Notes
