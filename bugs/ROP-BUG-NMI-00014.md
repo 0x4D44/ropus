@@ -1,26 +1,25 @@
 # ROP-BUG-NMI-00014 — SILK stereo-to-mono switch copies left into right instead of resampling channel 1 as C does
 
-- **State:** Open
+- **State:** Fixed
 - **Priority:** Should
 - **Severity:** Medium
 - **Area:** silk/decoder
 - **Raised:** 2026-12-20T12:54:21Z
 - **Discovery source:** Agent
-- **Owner:** deltic:manual
-- **Owner role:** fix
-- **Owner run:** fix-20261220T135635Z-79cbefad
-- **Owner host:** NMI
-- **Owner branch:** task/bug-ROP-BUG-NMI-00014-run-fix-20261220T135635Z-79cbefad
-- **Owner base:** 341bd8049d5127daabe38f1c3828d4c163abf6f3
+- **Owner:** -
+- **Owner role:** -
+- **Owner run:** -
+- **Owner host:** -
+- **Owner branch:** -
+- **Owner base:** -
 - **Owner fingerprint:** -
-- **Owner since:** 2026-12-20T13:56:35Z
-- **Owner until:** 2026-12-20T17:56:35Z
-- **Owner session:** NMI/12584cbd-6407-4f5f-99c3-ee3a40a2935c (run fix-20261220T135635Z-79cbefad)
+- **Owner since:** -
+- **Owner until:** -
 - **Verify retry after:** -
 - **Held branch:** -
 - **Legacy fixed run:** -
 - **Attempts:** fix=0, doubt=0, indeterminate=0
-- **State history:** Open (2026-12-20T12:54:21Z, raised via `deltic bugs new --land` model=claude-opus-5-5@medium)
+- **State history:** Open (2026-12-20T12:54:21Z, raised via `deltic bugs new --land` model=claude-opus-5-5@medium) -> Fixed (2026-12-20T15:07:11Z, deltic:auto role=fix run=fix-20261220T135635Z-79cbefad branch=task/bug-ROP-BUG-NMI-00014-run-fix-20261220T135635Z-79cbefad code=0080021134f17ce4618e6d52f29318a942dd5e9d gate=manual)
 
 ## Observation
 
@@ -35,6 +34,23 @@ Evidence fingerprint: `manual:v1:silk-stereo-to-mono-switch-copies-left-into-rig
 
 ## Fix
 
-<unfixed — raised only>
+
+Cause: when the API is stereo and the SILK stream is mono, silk_decode
+always copied the left output into the right channel. C dec_API.c computes
+stereo_to_mono (internal channels drop from 2 to 1 at an unchanged internal
+rate) before set_fs and, for that first mono frame, resamples the mid signal
+through channel 1's resampler, so the right channel starts from the right
+channel's own filter memory.
+
+Fix: compute stereo_to_mono with C's condition before set_fs, and when it
+holds, resample into the odd output slots via channel_state[1]'s resampler;
+otherwise duplicate left as before.
+
+Test: test_silk_decode_stereo_to_mono_resamples_right_through_channel_1
+(fails before the fix: "assertion `left != right` failed: right channel
+must come from channel 1's resampler memory").
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Deltic-Lane-Tip: 79b46c65273c18c425806c7f360e2eb9aeb36f62
 
 ## Notes
