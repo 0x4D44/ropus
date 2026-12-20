@@ -1,26 +1,25 @@
 # ROP-BUG-NMI-00010 — 120 ms VBR encode caps each CELT sub-frame one byte below C (clamped out_data_bytes)
 
-- **State:** Fixed
+- **State:** Closed
 - **Priority:** Could
 - **Severity:** Low
 - **Area:** opus/encoder
 - **Raised:** 2026-12-20T12:53:29Z
 - **Discovery source:** Agent
-- **Owner:** deltic:manual
-- **Owner role:** verify
-- **Owner run:** verify-20261220T205907Z-badbe008
-- **Owner host:** NMI
-- **Owner branch:** task/bug-ROP-BUG-NMI-00010-run-verify-20261220T205907Z-badbe008
-- **Owner base:** cbdfd58ba5011468bd7722b905a2d84bf443564d
-- **Owner fingerprint:** sha256:9da8eba93d39280dbf90f154977f8df81e4b8b8421e278fc48ff81a68cda6e51
-- **Owner since:** 2026-12-20T20:59:07Z
-- **Owner until:** 2026-12-21T00:59:07Z
-- **Owner session:** NMI/12584cbd-6407-4f5f-99c3-ee3a40a2935c (run verify-20261220T205907Z-badbe008)
+- **Owner:** -
+- **Owner role:** -
+- **Owner run:** -
+- **Owner host:** -
+- **Owner branch:** -
+- **Owner base:** -
+- **Owner fingerprint:** -
+- **Owner since:** -
+- **Owner until:** -
 - **Verify retry after:** -
 - **Held branch:** -
 - **Legacy fixed run:** -
 - **Attempts:** fix=0, doubt=0, indeterminate=0
-- **State history:** Open (2026-12-20T12:53:29Z, raised via `deltic bugs new --land` model=claude-opus-5-5@medium) -> Fixed (2026-12-20T14:18:14Z, deltic:auto role=fix run=fix-20261220T135614Z-d91835d6 branch=task/bug-ROP-BUG-NMI-00010-run-fix-20261220T135614Z-d91835d6 code=98652eca09940748a220783eb090aedfba2b4925 gate=manual)
+- **State history:** Open (2026-12-20T12:53:29Z, raised via `deltic bugs new --land` model=claude-opus-5-5@medium) -> Fixed (2026-12-20T14:18:14Z, deltic:auto role=fix run=fix-20261220T135614Z-d91835d6 branch=task/bug-ROP-BUG-NMI-00010-run-fix-20261220T135614Z-d91835d6 code=98652eca09940748a220783eb090aedfba2b4925 gate=manual) -> Closed (2026-12-20T21:36:00Z, deltic:manual role=verify run=verify-20261220T205907Z-badbe008 verified_fix_run=fix-20261220T135614Z-d91835d6 verdict=close)
 
 ## Observation
 
@@ -49,5 +48,9 @@ bug_00010_120ms_vbr_bitrate_max_large_buffer_matches_c (C-reference
 differential; failed before with packet length Rust 7646 vs C 7652).
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+### Verification summary (2026-12-20T21:36:00Z, deltic:manual run=verify-20261220T205907Z-badbe008 verified_fix_run=fix-20261220T135614Z-d91835d6 verdict=close)
+
+Verifier note: Manual verify: Verified on trunk 908f6fe (contains fix 98652eca) vs C ref 788cc89c: Rust now passes raw out_data_bytes as orig_max_data_bytes, matching C repacketize_len (opus_encoder.c:1749-1755). harness/tests/encoder_bugfix_differential.rs bug_00010_120ms_vbr_bitrate_max_large_buffer_matches_c green with fix; with encoder.rs hunk 1 reversed (uncommitted) it fails at :113 "step 0: packet length differs (Rust 7646, C 7652)". Restored, diff clean.
 
 ## Notes
