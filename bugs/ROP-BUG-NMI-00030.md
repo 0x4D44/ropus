@@ -1,26 +1,25 @@
 # ROP-BUG-NMI-00030 — frame_size_select rejects frame_size above 120 ms even with an expert frame duration (C accepts)
 
-- **State:** Fixed
+- **State:** Closed
 - **Priority:** Could
 - **Severity:** Low
 - **Area:** opus/encoder
 - **Raised:** 2026-12-20T12:58:13Z
 - **Discovery source:** Agent
-- **Owner:** deltic:manual
-- **Owner role:** verify
-- **Owner run:** verify-20261220T211402Z-fe6c04da
-- **Owner host:** NMI
-- **Owner branch:** task/bug-ROP-BUG-NMI-00030-run-verify-20261220T211402Z-fe6c04da
-- **Owner base:** a612e95491c942f7b72ada95919e8b0a47146912
-- **Owner fingerprint:** sha256:cf5ff3c3a16f37d3c7ed924f244570bccebe4c4d4d11d97ee52d3954960e646f
-- **Owner since:** 2026-12-20T21:14:02Z
-- **Owner until:** 2026-12-21T01:14:02Z
-- **Owner session:** NMI/12584cbd-6407-4f5f-99c3-ee3a40a2935c (run verify-20261220T211402Z-fe6c04da)
+- **Owner:** -
+- **Owner role:** -
+- **Owner run:** -
+- **Owner host:** -
+- **Owner branch:** -
+- **Owner base:** -
+- **Owner fingerprint:** -
+- **Owner since:** -
+- **Owner until:** -
 - **Verify retry after:** -
 - **Held branch:** -
 - **Legacy fixed run:** -
 - **Attempts:** fix=0, doubt=0, indeterminate=0
-- **State history:** Open (2026-12-20T12:58:13Z, raised via `deltic bugs new --land` model=claude-opus-5-5@medium) -> Fixed (2026-12-20T14:18:40Z, deltic:auto role=fix run=fix-20261220T135748Z-2a62e3b0 branch=task/bug-ROP-BUG-NMI-00030-run-fix-20261220T135748Z-2a62e3b0 code=d08833acb4c25440500ac442374a61c309598664 gate=manual)
+- **State history:** Open (2026-12-20T12:58:13Z, raised via `deltic bugs new --land` model=claude-opus-5-5@medium) -> Fixed (2026-12-20T14:18:40Z, deltic:auto role=fix run=fix-20261220T135748Z-2a62e3b0 branch=task/bug-ROP-BUG-NMI-00030-run-fix-20261220T135748Z-2a62e3b0 code=d08833acb4c25440500ac442374a61c309598664 gate=manual) -> Closed (2026-12-20T21:35:50Z, deltic:manual role=verify run=verify-20261220T211402Z-fe6c04da verified_fix_run=fix-20261220T135748Z-2a62e3b0 verdict=close)
 
 ## Observation
 
@@ -52,5 +51,9 @@ differential; failed before with "step 0: C encoded 180 bytes, Rust
 Err(-1)"), plus frame_size_select assertions in test_frame_size_select.
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+### Verification summary (2026-12-20T21:35:50Z, deltic:manual run=verify-20261220T211402Z-fe6c04da verified_fix_run=fix-20261220T135748Z-2a62e3b0 verdict=close)
+
+Verifier note: Manual verify: Verified on trunk 6b1bcf7 (fix d08833a). C frame_size_select (opus_encoder.c 788cc89c) has only frame_size<Fs/400 lower bound; Rust now matches, selected size still checked. harness encoder_bugfix_differential::bug_00030_expert_duration_accepts_frame_size_above_120ms green (C-ref differential); with frame_size_select upper bound + encode/encode_float max_frame_size checks restored it fails "step 0: C encoded 180 bytes, Rust Err(-1)" (original observation). frame_size_select-only revert also reds opus::encoder::tests::test_frame_size_select (left -1, right 960). Restored, green.
 
 ## Notes
