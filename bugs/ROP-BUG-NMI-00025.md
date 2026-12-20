@@ -1,26 +1,25 @@
 # ROP-BUG-NMI-00025 — Projection decoder saturates the demix accumulation where C wraps int16
 
-- **State:** Fixed
+- **State:** Closed
 - **Priority:** Could
 - **Severity:** Low
 - **Area:** opus/multistream
 - **Raised:** 2026-12-20T12:57:00Z
 - **Discovery source:** Agent
-- **Owner:** deltic:manual
-- **Owner role:** verify
-- **Owner run:** verify-20261220T223550Z-1c366b1f
-- **Owner host:** NMI
-- **Owner branch:** task/bug-ROP-BUG-NMI-00025-run-verify-20261220T223550Z-1c366b1f
-- **Owner base:** 88c3ccab95d9b1970c29d2e49f8732f2c7c63bec
-- **Owner fingerprint:** sha256:e422a95caa7fcf9d87562998bb890fc6e1d1ef198e3946ea0c5f7315727f6402
-- **Owner since:** 2026-12-20T22:35:50Z
-- **Owner until:** 2026-12-21T02:35:50Z
-- **Owner session:** NMI/12584cbd-6407-4f5f-99c3-ee3a40a2935c (run verify-20261220T223550Z-1c366b1f)
+- **Owner:** -
+- **Owner role:** -
+- **Owner run:** -
+- **Owner host:** -
+- **Owner branch:** -
+- **Owner base:** -
+- **Owner fingerprint:** -
+- **Owner since:** -
+- **Owner until:** -
 - **Verify retry after:** -
 - **Held branch:** -
 - **Legacy fixed run:** -
 - **Attempts:** fix=0, doubt=0, indeterminate=0
-- **State history:** Open (2026-12-20T12:57:00Z, raised via `deltic bugs new --land` model=claude-opus-5-5@medium) -> Fixed (2026-12-20T21:30:18Z, deltic:auto role=fix run=fix-20261220T210720Z-3172b803 branch=task/bug-ROP-BUG-NMI-00025-run-fix-20261220T210720Z-3172b803 code=94b6373c66bbc22cdc8b277a488f9f0f69e804a7 gate=manual)
+- **State history:** Open (2026-12-20T12:57:00Z, raised via `deltic bugs new --land` model=claude-opus-5-5@medium) -> Fixed (2026-12-20T21:30:18Z, deltic:auto role=fix run=fix-20261220T210720Z-3172b803 branch=task/bug-ROP-BUG-NMI-00025-run-fix-20261220T210720Z-3172b803 code=94b6373c66bbc22cdc8b277a488f9f0f69e804a7 gate=manual) -> Closed (2026-12-20T22:43:50Z, deltic:manual role=verify run=verify-20261220T223550Z-1c366b1f verified_fix_run=fix-20261220T210720Z-3172b803 verdict=close)
 
 ## Observation
 
@@ -46,5 +45,9 @@ before the fix it failed with left 32767, right -9538.
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Deltic-Lane-Tip: d95bc44e1a52b9bab56a2c0cf95422c9f587716a
+
+### Verification summary (2026-12-20T22:43:50Z, deltic:manual run=verify-20261220T223550Z-1c366b1f verified_fix_run=fix-20261220T210720Z-3172b803 verdict=close)
+
+Verifier note: Manual verify: Two-eyes verify on trunk 88c3cca: multistream.rs demix accumulate now wraps (as i16), matching C mapping_matrix.c:218 int16 += (partner decision: wrap like C). Mutant: restored sat16() -> test_mapping_matrix_multiply_out_wraps_like_c FAILED left 32767 right -9538; restored -> 1 passed. Residual: no loud-FOA decoder differential vs C was added (unit-level only); not minted.
 
 ## Notes
