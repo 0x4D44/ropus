@@ -6,15 +6,16 @@
 - **Area:** dnn
 - **Raised:** 2026-12-20T12:50:45Z
 - **Discovery source:** Agent
-- **Owner:** -
-- **Owner role:** -
-- **Owner run:** -
-- **Owner host:** -
-- **Owner branch:** -
-- **Owner base:** -
+- **Owner:** deltic:manual
+- **Owner role:** fix
+- **Owner run:** fix-20261220T135615Z-e78d10c2
+- **Owner host:** NMI
+- **Owner branch:** task/bug-ROP-BUG-NMI-00004-run-fix-20261220T135615Z-e78d10c2
+- **Owner base:** 030d41b8c9449bf096edab187c31b077d7f1eff5
 - **Owner fingerprint:** -
-- **Owner since:** -
-- **Owner until:** -
+- **Owner since:** 2026-12-20T13:56:15Z
+- **Owner until:** 2026-12-20T17:56:15Z
+- **Owner session:** NMI/12584cbd-6407-4f5f-99c3-ee3a40a2935c (run fix-20261220T135615Z-e78d10c2)
 - **Verify retry after:** -
 - **Held branch:** -
 - **Legacy fixed run:** -
