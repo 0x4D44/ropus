@@ -2709,9 +2709,19 @@ pub fn silk_decode(
     // This matches C `silk_Decode` in `ENABLE_DEEP_PLC` builds.
     let mut lpcnet = lpcnet;
 
+    // C: dec_API.c lines 324-329 — on a lost or FEC frame, whether the side
+    // channel is decoded follows the previous frame, not this one.
+    let has_side = if lost_flag == FLAG_DECODE_NORMAL {
+        !decode_only_middle
+    } else {
+        !decoder.prev_decode_only_middle
+            || (n_channels_internal == 2
+                && lost_flag == FLAG_DECODE_LBRR
+                && decoder.channel_state[1].lbrr_flags[decoder.channel_state[1].n_frames_decoded])
+    };
+
     for n in 0..n_channels_internal {
-        let should_decode = n == 0 || !decode_only_middle;
-        if should_decode {
+        if n == 0 || has_side {
             // C: FrameIndex = channel_state[0].nFramesDecoded - n
             let frame_index = decoder.channel_state[0].n_frames_decoded as i32 - n as i32;
             let cond = if frame_index <= 0 {
@@ -2829,11 +2839,12 @@ pub fn silk_decode(
         for n in 0..n_channels_internal {
             decoder.channel_state[n].last_gain_index = 10;
         }
+    } else {
+        decoder.prev_decode_only_middle = decode_only_middle;
     }
 
     decoder.n_channels_internal = n_channels_internal;
     decoder.n_channels_api = dec_control.n_channels_api;
-    decoder.prev_decode_only_middle = decode_only_middle;
 
     ret
 }
@@ -3404,6 +3415,60 @@ mod tests {
         );
     }
 
+    fn stereo_lost_ctrl(n_channels_internal: usize, internal_sample_rate: i32) -> SilkDecControl {
+        SilkDecControl {
+            n_channels_api: 2,
+            n_channels_internal,
+            api_sample_rate: 48_000,
+            internal_sample_rate,
+            payload_size_ms: 20,
+            prev_pitch_lag: 0,
+            enable_deep_plc: false,
+        }
+    }
+
+    // ROP-BUG-NMI-00013: C dec_API.c computes has_side from
+    // prev_decode_only_middle on a lost frame and updates the flag only when
+    // the frame was not lost.
+    #[test]
+    fn test_silk_decode_lost_after_mid_only_skips_side_and_keeps_flag() {
+        let mut decoder = SilkDecoder::new();
+        decoder.n_channels_api = 2;
+        decoder.n_channels_internal = 2;
+        decoder.prev_decode_only_middle = true;
+        for channel in &mut decoder.channel_state {
+            silk_decoder_set_fs(channel, 16, 48_000);
+            channel.n_frames_decoded = 1;
+            channel.loss_cnt = 1;
+        }
+
+        let mut ctrl = stereo_lost_ctrl(2, 16_000);
+        let rc_buf = [0x80u8];
+        let mut rc = RangeDecoder::new(&rc_buf);
+        let mut out = vec![0i16; 1920];
+        let mut n = 0usize;
+        let ret = silk_decode(
+            &mut decoder,
+            &mut ctrl,
+            FLAG_PACKET_LOST,
+            true,
+            &mut rc,
+            &mut out,
+            &mut n,
+            None,
+        );
+        assert_eq!(ret, 0);
+        assert_eq!(
+            decoder.channel_state[1].loss_cnt, 1,
+            "side channel must not be concealed after a mid-only frame"
+        );
+        assert_eq!(decoder.channel_state[0].loss_cnt, 2);
+        assert!(
+            decoder.prev_decode_only_middle,
+            "a lost frame must not update prev_decode_only_middle"
+        );
+    }
+
     #[test]
     fn test_silk_decode_stereo_transition_resets_side_channel_state() {
         let mut decoder = SilkDecoder::new();
@@ -3477,11 +3542,9 @@ mod tests {
                 .iter()
                 .all(|&sample| sample == 0)
         );
-        // NOTE: `lag_prev` is reset to 100 before silk_decode_frame runs, but
-        // silk_decode_frame then overwrites it with the post-PLC drifted lag
-        // (matches C decode_frame.c:162). So we check the reset happened via
-        // the OTHER fields below; `lag_prev` gets a fresh value from the lost
-        // frame's concealment.
+        // The previous frame was mid-only, so C (dec_API.c has_side) does not
+        // conceal the side channel on this lost frame and the reset values stay.
+        assert_eq!(decoder.channel_state[1].lag_prev, 100);
         assert_eq!(decoder.channel_state[1].last_gain_index, 10);
         assert_eq!(
             decoder.channel_state[1].prev_signal_type,
@@ -3490,7 +3553,8 @@ mod tests {
         assert!(decoder.channel_state[1].first_frame_after_reset);
         assert_eq!(decoder.n_channels_api, 2);
         assert_eq!(decoder.n_channels_internal, 2);
-        assert!(!decoder.prev_decode_only_middle);
+        // C (dec_API.c) leaves prev_decode_only_middle untouched on a lost frame.
+        assert!(decoder.prev_decode_only_middle);
         assert_eq!(n, 960);
     }
 
