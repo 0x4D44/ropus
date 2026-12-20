@@ -1,26 +1,25 @@
 # ROP-BUG-NMI-00033 — celt::tables::E_MEANS is public, documented as C eMeans, but all 25 values are wrong
 
-- **State:** Open
+- **State:** Fixed
 - **Priority:** Could
 - **Severity:** Low
 - **Area:** celt/tables
 - **Raised:** 2026-12-20T14:00:38Z
 - **Discovery source:** Agent
-- **Owner:** deltic:manual
-- **Owner role:** fix
-- **Owner run:** fix-20261220T210708Z-5fab4559
-- **Owner host:** NMI
-- **Owner branch:** task/bug-ROP-BUG-NMI-00033-run-fix-20261220T210708Z-5fab4559
-- **Owner base:** 83c1fcd091ee19fc1b6b996077d58bad0ae945b8
+- **Owner:** -
+- **Owner role:** -
+- **Owner run:** -
+- **Owner host:** -
+- **Owner branch:** -
+- **Owner base:** -
 - **Owner fingerprint:** -
-- **Owner since:** 2026-12-20T21:07:08Z
-- **Owner until:** 2026-12-21T01:07:08Z
-- **Owner session:** NMI/12584cbd-6407-4f5f-99c3-ee3a40a2935c (run fix-20261220T210708Z-5fab4559)
+- **Owner since:** -
+- **Owner until:** -
 - **Verify retry after:** -
 - **Held branch:** -
 - **Legacy fixed run:** -
 - **Attempts:** fix=0, doubt=0, indeterminate=0
-- **State history:** Open (2026-12-20T14:00:38Z, raised via `deltic bugs new --land` model=claude-opus-5-5@medium)
+- **State history:** Open (2026-12-20T14:00:38Z, raised via `deltic bugs new --land` model=claude-opus-5-5@medium) -> Fixed (2026-12-20T21:30:54Z, deltic:auto role=fix run=fix-20261220T210708Z-5fab4559 branch=task/bug-ROP-BUG-NMI-00033-run-fix-20261220T210708Z-5fab4559 code=5d33642312614b89780f490febf499903ea1dbad gate=manual)
 
 ## Observation
 
@@ -35,6 +34,15 @@ Evidence fingerprint: `manual:v1:celt-tables-e-means-is-public-documented-as-c-e
 
 ## Fix
 
-<unfixed — raised only>
+
+The public celt::tables::E_MEANS claimed to be C's eMeans but held 25
+wrong values. Set it to C's fixed-point eMeans (identical to
+quant_bands::EMEANS, which the codec uses) and fix its doc comment.
+
+Test: celt::quant_bands::tests::tables_e_means_matches_c_emeans
+(before: assert_eq left [9, 10, 10, ...] right [103, 100, 92, ...]).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Deltic-Lane-Tip: 804556206dad8adeb3edc2e8c98aba78f9151dd6
 
 ## Notes
