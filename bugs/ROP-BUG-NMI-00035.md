@@ -1,26 +1,25 @@
 # ROP-BUG-NMI-00035 — DEEP_PLC Burg cepstrum uses double constants and products where C uses float
 
-- **State:** Fixed
+- **State:** Closed
 - **Priority:** Could
 - **Severity:** Low
 - **Area:** dnn/lpcnet
 - **Raised:** 2026-12-20T14:03:05Z
 - **Discovery source:** Agent
-- **Owner:** deltic:manual
-- **Owner role:** verify
-- **Owner run:** verify-20261220T223932Z-e43afb52
-- **Owner host:** NMI
-- **Owner branch:** task/bug-ROP-BUG-NMI-00035-run-verify-20261220T223932Z-e43afb52
-- **Owner base:** f07ab1c7c2093231c2f1bf53d3e91f8ec7a07edb
-- **Owner fingerprint:** sha256:b9fe273d2b5079e0935848e4a60958196cc50da665c2b65d718a0ca90f47640e
-- **Owner since:** 2026-12-20T22:39:32Z
-- **Owner until:** 2026-12-21T02:39:32Z
-- **Owner session:** NMI/12584cbd-6407-4f5f-99c3-ee3a40a2935c (run verify-20261220T223932Z-e43afb52)
+- **Owner:** -
+- **Owner role:** -
+- **Owner run:** -
+- **Owner host:** -
+- **Owner branch:** -
+- **Owner base:** -
+- **Owner fingerprint:** -
+- **Owner since:** -
+- **Owner until:** -
 - **Verify retry after:** -
 - **Held branch:** -
 - **Legacy fixed run:** -
 - **Attempts:** fix=0, doubt=0, indeterminate=0
-- **State history:** Open (2026-12-20T14:03:05Z, raised via `deltic bugs new --land` model=claude-opus-5-5@medium) -> Fixed (2026-12-20T21:51:37Z, deltic:auto role=fix run=fix-20261220T210840Z-75dbab77 branch=task/bug-ROP-BUG-NMI-00035-run-fix-20261220T210840Z-75dbab77 code=a93f92aded3bbbb95bca96159cfd04123b11275b gate=manual)
+- **State history:** Open (2026-12-20T14:03:05Z, raised via `deltic bugs new --land` model=claude-opus-5-5@medium) -> Fixed (2026-12-20T21:51:37Z, deltic:auto role=fix run=fix-20261220T210840Z-75dbab77 branch=task/bug-ROP-BUG-NMI-00035-run-fix-20261220T210840Z-75dbab77 code=a93f92aded3bbbb95bca96159cfd04123b11275b gate=manual) -> Closed (2026-12-20T22:44:46Z, deltic:manual role=verify run=verify-20261220T223932Z-e43afb52 verified_fix_run=fix-20261220T210840Z-75dbab77 verdict=close)
 
 ## Observation
 
@@ -53,5 +52,9 @@ burg_cepstral_analysis_random_bit_exact compare against C bit for bit
 over 200 randomised frames each.
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+### Verification summary (2026-12-20T22:44:46Z, deltic:manual run=verify-20261220T223932Z-e43afb52 verified_fix_run=fix-20261220T210840Z-75dbab77 verdict=close)
+
+Verifier note: Manual verify: Two-eyes verify on trunk 88c3cca: lpcnet.rs uses 1e-5f/1e-9f promoted, f32 products then f64 subtract (burg.c:129,142-143), f64 Eburg scale (freq.c:172) and f64 1/(tmp+1e-9) (freq.c:68), all checked vs 788cc89c. Mutant: reverted a93f92ad lpcnet.rs -> silk_burg_analysis_random_bit_exact FAILED (A[0] bits differ) and burg_cepstral_analysis_random_bit_exact FAILED (ceps[2] bits differ); restored -> 4 passed.
 
 ## Notes
