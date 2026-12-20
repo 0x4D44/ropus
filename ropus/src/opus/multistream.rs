@@ -2293,10 +2293,14 @@ impl OpusProjectionEncoder {
         let input_channels = self.ms_encoder.layout.nb_channels;
         let total_stream_channels = nb_streams + nb_coupled;
 
-        // Create a mixed PCM buffer only after applying the codec's 120 ms
-        // frame limit, matching the nested multistream encoder.
-        let frame_size = frame_size.min(self.ms_encoder.get_sample_rate() / 25 * 3);
-        if pcm.len() < frame_size as usize * input_channels as usize {
+        // Validate the frame size as the nested multistream encoder does
+        // (C frame_size_select) before sizing the mixed PCM buffer.
+        let frame_size = frame_size_select(
+            frame_size,
+            self.ms_encoder.variable_duration,
+            self.ms_encoder.get_sample_rate(),
+        );
+        if frame_size <= 0 || pcm.len() < frame_size as usize * input_channels as usize {
             return Err(OPUS_BAD_ARG);
         }
         let Some(n_samples) = (total_stream_channels as usize).checked_mul(frame_size as usize)
@@ -2561,6 +2565,23 @@ mod tests {
         // entries 9..16 are zero. diff = 4.5 gives low = 9, frac = 0.
         assert_eq!(log_sum(0, gconst(4.5)), 0);
         assert_eq!(log_sum(gconst(4.5), 0), 0);
+    }
+
+    #[test]
+    fn test_projection_encode_rejects_non_standard_frame_size() {
+        // ROP-BUG-NMI-00027: C frame_size_select rejects 6000 and 11520 at
+        // 48 kHz with OPUS_FRAMESIZE_ARG; it must not clamp to 5760.
+        let (mut enc, _, _) =
+            OpusProjectionEncoder::new(48000, 4, 3, OPUS_APPLICATION_AUDIO).unwrap();
+        for frame_size in [6000, 11520] {
+            let pcm = patterned_pcm_i16(frame_size as usize, 4, 7);
+            let mut data = vec![0u8; 4000];
+            assert_eq!(
+                enc.encode(&pcm, frame_size, &mut data, 4000),
+                Err(OPUS_BAD_ARG),
+                "frame_size {frame_size}"
+            );
+        }
     }
 
     #[test]
