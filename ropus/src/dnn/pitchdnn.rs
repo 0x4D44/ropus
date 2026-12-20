@@ -278,6 +278,14 @@ impl PitchDnnState {
         Self::try_new_empty().expect("PitchDNN state allocation failed")
     }
 
+    /// Zero the GRU and xcorr memories, keeping the model. C `pitchdnn_init`
+    /// clears them with `OPUS_CLEAR`.
+    pub fn reset_state(&mut self) {
+        self.gru_state.fill(0.0);
+        self.xcorr_mem1.fill(0.0);
+        self.xcorr_mem2.fill(0.0);
+    }
+
     /// Fallibly load model weights while leaving the current model untouched
     /// until parsing and model construction both succeed.
     pub fn try_load_model(&mut self, data: &[u8]) -> Result<(), ()> {

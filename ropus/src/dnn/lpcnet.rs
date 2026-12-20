@@ -1396,6 +1396,11 @@ impl PitchDNNState {
             Err(()) => -1,
         }
     }
+    /// Zero the runtime memories, keeping the loaded model.
+    pub fn reset_state(&mut self) {
+        self.inner.reset_state();
+    }
+
     /// Build the inner `PitchDnn` model from pre-parsed arrays without
     /// mutating state. Caller commits via `apply_loaded_model`.
     /// Enables atomic multi-sub-model loads from a single parse.
@@ -1661,6 +1666,15 @@ impl LPCNetEncState {
 
     pub fn try_load_model(&mut self, data: &[u8]) -> Result<(), ()> {
         self.pitchdnn.try_load_model(data)
+    }
+
+    /// C `lpcnet_encoder_init` on a live state: zero all analysis state and
+    /// the PitchDNN memories, keeping the loaded PitchDNN model.
+    pub fn reset(&mut self) {
+        let mut pitchdnn = std::mem::take(&mut self.pitchdnn);
+        pitchdnn.reset_state();
+        *self = Self::new();
+        self.pitchdnn = pitchdnn;
     }
 
     pub fn load_model(&mut self, data: &[u8]) -> i32 {
@@ -2303,15 +2317,9 @@ impl LPCNetPLCState {
     /// previous implementation wiped weights and re-applied embedded
     /// defaults, which silently reverted the user's override.
     pub fn reset(&mut self) {
-        // Zero encoder runtime state while keeping its PitchDNN
-        // weights. Rust doesn't have a `LPCNET_PLC_RESET_START`
-        // marker, but `LPCNetEncState::new()` intentionally preserves
-        // the `pitchdnn` field structure: the enclosing `PitchDNNState`
-        // stays loaded because we keep `self.enc.pitchdnn` across this
-        // call. We only overwrite the analysis/FFT buffers.
-        let preserved_pitchdnn = std::mem::take(&mut self.enc.pitchdnn);
-        self.enc = LPCNetEncState::new();
-        self.enc.pitchdnn = preserved_pitchdnn;
+        // `lpcnet_encoder_init`: zero encoder and PitchDNN runtime state,
+        // keeping the PitchDNN weights.
+        self.enc.reset();
 
         // `self.model`, `self.fargan`, `self.loaded`, `self.arch` are
         // intentionally NOT touched here — they sit before
@@ -3254,6 +3262,37 @@ mod tests {
         let mut plc = LPCNetPLCState::new();
         assert_eq!(plc.load_model(&[1, 2, 3]), -1);
         assert!(!plc.loaded);
+    }
+
+    /// ROP-BUG-NMI-00004: C `lpcnet_plc_reset` -> `lpcnet_encoder_init` ->
+    /// `pitchdnn_init` clears the PitchDNN GRU and xcorr memories.
+    #[test]
+    fn test_plc_reset_clears_pitchdnn_memories_and_keeps_model() {
+        let blob = make_pitchdnn_weight_blob();
+        let mut plc = LPCNetPLCState::new();
+        assert_eq!(plc.enc.load_model(&blob), 0);
+        plc.enc.pitchdnn.inner.gru_state.fill(1.0);
+        plc.enc.pitchdnn.inner.xcorr_mem1.fill(1.0);
+        plc.enc.pitchdnn.inner.xcorr_mem2.fill(1.0);
+        plc.enc.analysis_mem.fill(1.0);
+
+        plc.reset();
+
+        let p = &plc.enc.pitchdnn;
+        assert!(p.loaded, "reset must keep the loaded PitchDNN model");
+        assert!(
+            p.inner.gru_state.iter().all(|&x| x == 0.0),
+            "gru_state not cleared"
+        );
+        assert!(
+            p.inner.xcorr_mem1.iter().all(|&x| x == 0.0),
+            "xcorr_mem1 not cleared"
+        );
+        assert!(
+            p.inner.xcorr_mem2.iter().all(|&x| x == 0.0),
+            "xcorr_mem2 not cleared"
+        );
+        assert!(plc.enc.analysis_mem.iter().all(|&x| x == 0.0));
     }
 
     #[test]

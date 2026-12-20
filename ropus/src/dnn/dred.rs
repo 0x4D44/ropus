@@ -1743,6 +1743,7 @@ impl DREDEnc {
         self.latents_buffer_fill = 0;
         self.state_buffer = [0.0; DRED_MAX_FRAMES * DRED_STATE_DIM];
         self.resample_mem = [0.0; RESAMPLING_ORDER + 1];
+        self.lpcnet_enc_state.reset();
         self.rdovae_enc = RDOVAEEncState::default();
     }
 
@@ -2591,6 +2592,46 @@ mod tests {
         let mut dred = OpusDred::default();
         let n = dred.ec_decode(&bytes, i32::MAX, 0);
         assert!((0..=(DRED_NUM_REDUNDANCY_FRAMES / 2) as i32).contains(&n));
+    }
+
+    /// ROP-BUG-NMI-00004: C `dred_encoder_reset` re-runs
+    /// `lpcnet_encoder_init`, so a reset encoder must produce the same
+    /// latents as a fresh one (LPCNet analysis and PitchDNN memories zeroed).
+    #[test]
+    fn reset_encoder_matches_fresh_encoder() {
+        if WEIGHTS_BLOB.is_empty() {
+            eprintln!("dred::tests: WEIGHTS_BLOB empty — skipping reset parity check.");
+            return;
+        }
+        const FRAME: usize = 320; // 20 ms at 16 kHz
+        let pcm: Vec<f32> = (0..FRAME * 12)
+            .map(|n| {
+                let t = n as f32 / 16000.0;
+                0.3 * (2.0 * std::f32::consts::PI * (150.0 + 400.0 * t) * t).sin()
+                    + 0.1 * (2.0 * std::f32::consts::PI * 1100.0 * t).sin()
+            })
+            .collect();
+        let run = |enc: &mut DREDEnc| {
+            for frame in pcm.chunks(FRAME) {
+                enc.compute_latents(frame, FRAME as i32, 0);
+            }
+        };
+
+        let mut reused = DREDEnc::new(16000, 1);
+        assert!(reused.loaded);
+        run(&mut reused);
+        reused.reset();
+        run(&mut reused);
+
+        let mut fresh = DREDEnc::new(16000, 1);
+        run(&mut fresh);
+
+        assert_eq!(
+            reused.lpcnet_enc_state.features,
+            fresh.lpcnet_enc_state.features
+        );
+        assert_eq!(reused.latents_buffer, fresh.latents_buffer);
+        assert_eq!(reused.state_buffer, fresh.state_buffer);
     }
 
     #[test]
