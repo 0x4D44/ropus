@@ -2097,7 +2097,7 @@ impl CeltDecoder {
 
     /// Set the first band to decode (0 for full, 17 for hybrid high-band).
     pub fn set_start_band(&mut self, band: i32) -> Result<(), i32> {
-        if band < 0 || band > self.mode.nb_ebands {
+        if band < 0 || band >= self.mode.nb_ebands {
             return Err(-1);
         }
         self.start = band;
@@ -2308,6 +2308,7 @@ mod tests {
         assert!(dec.set_complexity(-1).is_err());
         assert!(dec.set_complexity(11).is_err());
         assert!(dec.set_start_band(-1).is_err());
+        assert!(dec.set_start_band(dec.mode.nb_ebands).is_err());
         assert!(dec.set_start_band(dec.mode.nb_ebands + 1).is_err());
         assert!(dec.set_end_band(0).is_err());
         assert!(dec.set_end_band(dec.mode.nb_ebands + 1).is_err());
