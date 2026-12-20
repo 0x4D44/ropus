@@ -1,26 +1,25 @@
 # ROP-BUG-NMI-00001 — Surround MS encode with OPUS_AUTO bitrate diverges from C (bandwidth pick)
 
-- **State:** Open
+- **State:** Fixed
 - **Priority:** Should
 - **Severity:** Medium
 - **Area:** opus/multistream
 - **Raised:** 2026-12-17T18:54:43Z
 - **Discovery source:** Human
-- **Owner:** deltic:manual
-- **Owner role:** fix
-- **Owner run:** fix-20261220T205903Z-d4f24d13
-- **Owner host:** NMI
-- **Owner branch:** task/bug-ROP-BUG-NMI-00001-run-fix-20261220T205903Z-d4f24d13
-- **Owner base:** cbdfd58ba5011468bd7722b905a2d84bf443564d
+- **Owner:** -
+- **Owner role:** -
+- **Owner run:** -
+- **Owner host:** -
+- **Owner branch:** -
+- **Owner base:** -
 - **Owner fingerprint:** -
-- **Owner since:** 2026-12-20T20:59:03Z
-- **Owner until:** 2026-12-21T00:59:03Z
-- **Owner session:** NMI/12584cbd-6407-4f5f-99c3-ee3a40a2935c (run fix-20261220T205903Z-d4f24d13)
+- **Owner since:** -
+- **Owner until:** -
 - **Verify retry after:** -
 - **Held branch:** -
 - **Legacy fixed run:** -
 - **Attempts:** fix=0, doubt=0, indeterminate=0
-- **State history:** Open (2026-12-17T18:54:43Z, raised via `deltic bugs new --land` model=claude-opus-5-5)
+- **State history:** Open (2026-12-17T18:54:43Z, raised via `deltic bugs new --land` model=claude-opus-5-5) -> Fixed (2026-12-20T21:28:30Z, deltic:auto role=fix run=fix-20261220T205903Z-d4f24d13 branch=task/bug-ROP-BUG-NMI-00001-run-fix-20261220T205903Z-d4f24d13 code=ec2ac1c2bb08a4dbe6ee949fb531b107b64ccc0a gate=manual)
 
 ## Observation
 
@@ -43,6 +42,17 @@ Evidence fingerprint: `manual:v1:surround-ms-encode-with-opus-auto-bitrate-diver
 
 ## Fix
 
-<unfixed — raised only>
+
+opus_multistream_encode_native sets each stream's surround bandwidth from
+st->bitrate_bps as stored, OPUS_AUTO and OPUS_BITRATE_MAX sentinels included.
+Rust substituted the allocated per-stream rate sum for the sentinels, so a
+surround encoder left at OPUS_AUTO chose a wider bandwidth than C and emitted
+different packets. Use the raw value.
+
+Test: c_ref_differential_param_grid::test_multistream_surround_opus_auto_bitrate
+(6ch family 1, OPUS_AUTO, 10 and 20 ms) compares packets against C; it failed
+before the fix on frame0 (TOC 244 vs C 148).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 
 ## Notes
