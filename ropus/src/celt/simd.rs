@@ -51,8 +51,10 @@ fn mac16_16_x4(acc: i32x4, a: i32x4, b: i32x4) -> i32x4 {
 #[inline(always)]
 pub(crate) fn xcorr_kernel_simd(x: &[i32], y: &[i32], sum: &mut [i32; 4], len: usize) {
     debug_assert!(len >= 3);
-    debug_assert!(x.len() >= len);
-    debug_assert!(y.len() >= len + 3);
+    assert!(
+        x.len() >= len && y.len() >= len + 3,
+        "xcorr_kernel: x needs len and y needs len + 3 elements"
+    );
 
     let mut acc = i32x4::new(*sum);
 
@@ -145,6 +147,10 @@ pub(crate) fn celt_maxabs32_simd(x: &[i32]) -> i32 {
 #[inline(always)]
 pub(crate) fn denormalise_band_simd(x: &[i32], out: &mut [i32], len: usize, g: i32, shift: i32) {
     use crate::types::{NORM_SHIFT, mult32_32_q31, pshr32, shl32};
+    assert!(
+        x.len() >= len && out.len() >= len,
+        "denormalise_band: x or out is shorter than len"
+    );
 
     let chunks = len / 4;
     let remainder = len % 4;
@@ -204,6 +210,10 @@ pub(crate) fn denormalise_band_simd(x: &[i32], out: &mut [i32], len: usize, g: i
 /// Each iteration processes 4 forward + 4 reverse elements.
 #[inline(always)]
 pub(crate) fn mdct_window_simd(output: &mut [i32], window: &[i16], overlap: usize) {
+    assert!(
+        output.len() >= overlap && window.len() >= overlap,
+        "mdct_window: output or window is shorter than overlap"
+    );
     let half = overlap / 2;
     let chunks = half / 4;
     let remainder = half % 4;

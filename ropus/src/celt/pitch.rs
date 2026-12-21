@@ -158,8 +158,8 @@ pub fn celt_inner_prod(x: &[i32], y: &[i32], n: usize) -> i32 {
 /// Uses xcorr_kernel for 4-at-a-time processing in the main loop.
 /// Returns maximum correlation value (used for shift normalization).
 ///
-/// Preconditions: `max_pitch > 0`, `x` has >= `len` elements,
-/// `y` has >= `len + max_pitch` elements.
+/// Preconditions (asserted): `max_pitch > 0`, `x` has >= `len` elements,
+/// `y` has >= `len + max_pitch - 1` elements, `xcorr` has >= `max_pitch`.
 pub fn celt_pitch_xcorr(
     x: &[i32],
     y: &[i32],
@@ -167,7 +167,15 @@ pub fn celt_pitch_xcorr(
     len: usize,
     max_pitch: usize,
 ) -> i32 {
-    debug_assert!(max_pitch > 0);
+    assert!(
+        max_pitch > 0
+            && x.len() >= len
+            && xcorr.len() >= max_pitch
+            && len
+                .checked_add(max_pitch - 1)
+                .is_some_and(|need| y.len() >= need),
+        "celt_pitch_xcorr: buffers too short for len and max_pitch"
+    );
     let mut maxcorr: i32 = 1;
     let mut i: usize = 0;
 

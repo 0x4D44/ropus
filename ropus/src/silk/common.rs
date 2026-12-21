@@ -442,6 +442,10 @@ pub(crate) fn silk_lpc_analysis_filter(
     len: usize,
     d: usize,
 ) {
+    assert!(
+        d >= 1 && s.len() >= len && a_q12.len() >= d,
+        "silk_lpc_analysis_filter: needs d >= 1, s of len and a_q12 of d"
+    );
     for ix in d..len {
         let mut out32_q12: u32 = (uc!(s, ix - 1) as i32 * uc!(a_q12, 0) as i32) as u32;
         for j in 1..d {

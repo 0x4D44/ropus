@@ -92,6 +92,7 @@ fn norm_scaleup(x: &mut [i32], n: usize, shift: i32) {
 /// Applies a forward sweep (left-to-right) then backward sweep (right-to-left)
 /// between elements separated by `stride`, using rotation matrix [c, -s; s, c].
 fn exp_rotation1(x: &mut [i32], len: usize, stride: usize, c: i32, s: i32) {
+    assert!(x.len() >= len, "exp_rotation1: x is shorter than len");
     let ms = neg16(s);
     norm_scaledown(x, len, NORM_SHIFT - 14);
 
@@ -198,7 +199,10 @@ pub fn exp_rotation(x: &mut [i32], len: i32, dir: i32, stride: i32, k: i32, spre
 /// Uses 32-bit precision rsqrt (`celt_rsqrt_norm32`) for accuracy.
 /// Output is in Q(NORM_SHIFT) format.
 fn normalise_residual(iy: &[i32], x: &mut [i32], n: usize, ryy: i32, gain: i32) {
-    debug_assert!(iy.len() >= n && x.len() >= n);
+    assert!(
+        iy.len() >= n && x.len() >= n,
+        "normalise_residual: iy or x is shorter than n"
+    );
     let k = celt_ilog2(ryy) >> 1;
     // Normalize Ryy to approximately [2^29, 2^31) for rsqrt_norm32
     let t = vshr32(ryy, 2 * (k - 7) - 15);
@@ -224,7 +228,10 @@ fn extract_collapse_mask(iy: &[i32], n: i32, b: i32) -> u32 {
         return 1;
     }
     let n0 = celt_udiv(n as u32, b as u32) as usize;
-    debug_assert!(iy.len() >= (b as usize) * n0);
+    assert!(
+        iy.len() >= (b as usize) * n0,
+        "extract_collapse_mask: iy is shorter than b * n0"
+    );
     let mut collapse_mask: u32 = 0;
     for i in 0..b as usize {
         let mut tmp: u32 = 0;
@@ -252,6 +259,10 @@ fn extract_collapse_mask(iy: &[i32], n: i32, b: i32) -> u32 {
 ///
 /// Matches C `op_pvq_search_c()`.
 fn op_pvq_search(x: &mut [i32], iy: &mut [i32], k: i32, n: usize) -> i32 {
+    assert!(
+        (1..=176).contains(&n) && x.len() >= n && iy.len() >= n,
+        "op_pvq_search: needs 1 <= n <= 176 and x, iy of at least n"
+    );
     let mut y = [0i32; 176];
     let mut signx = [0i32; 176];
 

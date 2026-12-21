@@ -127,6 +127,7 @@ pub fn celt_autocorr(
     n: usize,
 ) -> i32 {
     debug_assert!(n > 0);
+    assert!(lag <= n, "celt_autocorr: lag exceeds n");
     let fast_n = n - lag;
 
     // Working buffer — always copy so we can apply windowing and/or shift in-place

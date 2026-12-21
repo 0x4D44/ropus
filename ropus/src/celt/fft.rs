@@ -119,6 +119,7 @@ fn half_of(x: i32) -> i32 {
 /// Reduce data magnitude between butterfly stages to prevent overflow.
 /// `total` tracks remaining shift budget; `step` is the request for this stage.
 fn fft_downshift(x: &mut [KissFftCpx], n: usize, total: &mut i32, step: i32) {
+    assert!(x.len() >= n, "fft_downshift: x is shorter than n");
     let shift = imin(step, *total);
     *total -= shift;
     if shift == 1 {
@@ -138,12 +139,44 @@ fn fft_downshift(x: &mut [KissFftCpx], n: usize, total: &mut i32, step: i32) {
 // Butterfly functions
 // =========================================================================
 
+/// Entry check for the radix-3/4/5 butterflies: `fout` holds `n` groups `mm`
+/// apart whose last group spans `radix * m` elements, and the twiddle table
+/// reaches index `(radix - 1) * (m - 1) * fstride`.
+fn assert_bfly_bounds(
+    fout_len: usize,
+    twiddles_len: usize,
+    radix: usize,
+    fstride: usize,
+    m: usize,
+    n: usize,
+    mm: usize,
+) {
+    if n == 0 || m == 0 {
+        return;
+    }
+    let fout_need = (n - 1)
+        .checked_mul(mm)
+        .and_then(|v| v.checked_add(radix.checked_mul(m)?));
+    assert!(
+        fout_need.is_some_and(|need| need <= fout_len),
+        "FFT butterfly: fout is too short"
+    );
+    let twiddle_max = (radix - 1)
+        .checked_mul(m - 1)
+        .and_then(|v| v.checked_mul(fstride));
+    assert!(
+        twiddle_max.is_some_and(|max| max < twiddles_len),
+        "FFT butterfly: twiddle table is too short"
+    );
+}
+
 /// Radix-2 butterfly, specialized for m=4 (follows a radix-4 stage).
 /// Uses hardcoded W8 = cos(π/4) twiddle for the merged radix-2×4 optimization.
 fn kf_bfly2(fout: &mut [KissFftCpx], _m: usize, n: usize) {
     // W8 = cos(π/4) in Q15
     let tw: i32 = qconst32(0.7071067812, 15);
     debug_assert!(_m == 4);
+    assert!(n <= fout.len() / 8, "kf_bfly2: fout is shorter than 8 * n");
     let mut idx = 0;
     for _ in 0..n {
         // Element 0: trivial butterfly (twiddle = 1)
@@ -191,6 +224,11 @@ fn kf_bfly4(
     n: usize,
     mm: usize,
 ) {
+    if m == 1 {
+        assert!(n <= fout.len() / 4, "kf_bfly4: fout is shorter than 4 * n");
+    } else {
+        assert_bfly_bounds(fout.len(), st.twiddles.len(), 4, fstride, m, n, mm);
+    }
     if m == 1 {
         // Degenerate case: all twiddles are 1
         let mut idx = 0;
@@ -252,6 +290,7 @@ fn kf_bfly3(
     n: usize,
     mm: usize,
 ) {
+    assert_bfly_bounds(fout.len(), st.twiddles.len(), 3, fstride, m, n, mm);
     let m2 = 2 * m;
     // epi3.i = -sin(2π/3) in Q15
     let epi3_i: i32 = -qconst32(0.86602540, 15);
@@ -296,6 +335,7 @@ fn kf_bfly5(
     n: usize,
     mm: usize,
 ) {
+    assert_bfly_bounds(fout.len(), st.twiddles.len(), 5, fstride, m, n, mm);
     // ya = e^{-j2π/5}, yb = e^{-j4π/5} in Q15
     let ya_r: i32 = qconst32(0.30901699, 15);
     let ya_i: i32 = -qconst32(0.95105652, 15);
@@ -428,6 +468,11 @@ pub(crate) fn opus_fft_impl(st: &KissFftState, fout: &mut [KissFftCpx], mut down
 /// Forward FFT. Out-of-place (fin must not alias fout).
 /// Scales input by 1/nfft during bit-reversal permutation.
 pub(crate) fn opus_fft(st: &KissFftState, fin: &[KissFftCpx], fout: &mut [KissFftCpx]) {
+    let nfft = st.nfft as usize;
+    assert!(
+        fin.len() >= nfft && fout.len() >= nfft && st.bitrev.len() >= nfft,
+        "opus_fft: buffer shorter than nfft"
+    );
     let scale = st.scale;
     let scale_shift = st.scale_shift - 1;
     let bitrev = st.bitrev;
@@ -452,6 +497,11 @@ pub(crate) fn opus_fft(st: &KissFftState, fin: &[KissFftCpx], fout: &mut [KissFf
 /// the invariants documented by [`KissFftState`].
 #[cfg(any(test, feature = "unstable-internals"))]
 pub unsafe fn opus_ifft(st: &KissFftState, fin: &[KissFftCpx], fout: &mut [KissFftCpx]) {
+    let nfft = st.nfft as usize;
+    assert!(
+        fin.len() >= nfft && fout.len() >= nfft && st.bitrev.len() >= nfft,
+        "opus_ifft: buffer shorter than nfft"
+    );
     let bitrev = st.bitrev;
     for i in 0..st.nfft as usize {
         let rev = uc!(bitrev, i) as usize;

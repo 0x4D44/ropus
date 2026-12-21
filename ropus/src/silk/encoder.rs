@@ -3671,6 +3671,14 @@ fn silk_noise_shape_quantizer(
     shaping_lpc_order: usize,
     predict_lpc_order: usize,
 ) {
+    assert!(
+        length <= MAX_SUB_FRAME_LENGTH
+            && predict_lpc_order <= NSQ_LPC_BUF_LENGTH
+            && a_q12.len() >= predict_lpc_order
+            && (1..=MAX_SHAPE_LPC_ORDER).contains(&shaping_lpc_order)
+            && ar_shp_q13.len() >= shaping_lpc_order,
+        "silk_noise_shape_quantizer: length or LPC order out of range"
+    );
     let shp_lag_base = (nsq.s_ltp_shp_buf_idx - lag + (HARM_SHAPE_FIR_TAPS / 2) as i32) as usize;
     let pred_lag_base = (nsq.s_ltp_buf_idx - lag + (LTP_ORDER / 2) as i32) as usize;
     let gain_q10 = gain_q16 >> 6;
@@ -4906,6 +4914,10 @@ pub(crate) fn silk_warped_autocorrelation(
     length: usize,
     order: usize,
 ) {
+    assert!(
+        input.len() >= length && order <= MAX_SHAPE_LPC_ORDER && order.is_multiple_of(2),
+        "silk_warped_autocorrelation: needs input of length and an even order <= 24"
+    );
     let mut state_qs = [0i32; MAX_SHAPE_LPC_ORDER + 1];
     let mut corr_qc = [0i64; MAX_SHAPE_LPC_ORDER + 1];
 
@@ -5120,6 +5132,10 @@ pub(crate) fn silk_corr_matrix(
     nrg: &mut i32,
     rshift: &mut i32,
 ) {
+    assert!(
+        order >= 1 && l.checked_add(order - 1).is_some_and(|need| x.len() >= need),
+        "silk_corr_matrix: needs order >= 1 and x of l + order - 1"
+    );
     // Calculate energy to find shift (C: silk_sum_sqr_shift on x[0..L+order-1])
     let (energy_raw, rshifts) = silk_sum_sqr_shift(&x[..l + order - 1]);
     let mut energy = energy_raw;
@@ -5189,6 +5205,11 @@ pub(crate) fn silk_corr_vector(
     xt: &mut [i32],
     rshift: i32,
 ) {
+    assert!(
+        t.len() >= l
+            && (order == 0 || l.checked_add(order - 1).is_some_and(|need| x.len() >= need)),
+        "silk_corr_vector: needs t of l and x of l + order - 1"
+    );
     for lag in 0..order {
         let ptr1_start = order - 1 - lag;
         if rshift > 0 {
@@ -7802,6 +7823,13 @@ pub(crate) fn silk_burg_modified(
     const MAX_RSHIFTS: i32 = 32 - QA;
     const FIND_LPC_COND_FAC_Q32: i32 = ((1.0e-5f64 * (1u64 << 32) as f64) + 0.5) as i32;
 
+    assert!(
+        d <= subfr_length
+            && subfr_length
+                .checked_mul(nb_subfr)
+                .is_some_and(|total| x.len() >= total),
+        "silk_burg_modified: needs d <= subfr_length and x of subfr_length * nb_subfr"
+    );
     let total_len = subfr_length * nb_subfr;
     let mut c0_64: i64 = 0;
     for i in 0..total_len {
