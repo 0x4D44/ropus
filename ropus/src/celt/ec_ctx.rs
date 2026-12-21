@@ -17,8 +17,10 @@ pub trait EcCoder {
     /// Fractional bit position (1/8-bit units).
     fn ec_tell_frac(&self) -> u32;
     /// Integer bit position.
+    #[cfg(any(test, feature = "unstable-internals"))]
     fn ec_tell(&self) -> i32;
     /// Total buffer size in bytes.
+    #[cfg(any(test, feature = "unstable-internals"))]
     fn ec_range_bytes(&self) -> u32;
 
     // -- Encode-only operations (override in RangeEncoder) --
@@ -80,9 +82,11 @@ impl<'a> EcCoder for RangeEncoder<'a> {
     fn ec_tell_frac(&self) -> u32 {
         self.tell_frac()
     }
+    #[cfg(any(test, feature = "unstable-internals"))]
     fn ec_tell(&self) -> i32 {
         self.tell()
     }
+    #[cfg(any(test, feature = "unstable-internals"))]
     fn ec_range_bytes(&self) -> u32 {
         self.range_bytes()
     }
@@ -122,9 +126,11 @@ impl<'a> EcCoder for RangeDecoder<'a> {
     fn ec_tell_frac(&self) -> u32 {
         self.tell_frac()
     }
+    #[cfg(any(test, feature = "unstable-internals"))]
     fn ec_tell(&self) -> i32 {
         self.tell()
     }
+    #[cfg(any(test, feature = "unstable-internals"))]
     fn ec_range_bytes(&self) -> u32 {
         self.range_bytes()
     }

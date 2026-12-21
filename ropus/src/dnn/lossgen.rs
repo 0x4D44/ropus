@@ -14,9 +14,12 @@
 //!
 //! Matches C reference: `dnn/lossgen.c`
 
+#[cfg(feature = "unstable-internals")]
+use super::core::parse_weights;
+#[cfg(any(test, feature = "unstable-internals"))]
 use super::core::{
     ACTIVATION_SIGMOID, ACTIVATION_TANH, LinearLayer, WeightArray, compute_generic_dense,
-    compute_generic_gru, linear_init, parse_weights,
+    compute_generic_gru, linear_init,
 };
 
 // ---------------------------------------------------------------------------
@@ -24,18 +27,23 @@ use super::core::{
 // ---------------------------------------------------------------------------
 
 /// Dense input layer output size (matches PyTorch `nn.Linear(2, 8)`).
+#[cfg(any(test, feature = "unstable-internals"))]
 pub const LOSSGEN_DENSE_IN_OUT_SIZE: usize = 8;
 
 /// GRU1 hidden state size (matches PyTorch `nn.GRU(8, 16)`).
+#[cfg(any(test, feature = "unstable-internals"))]
 pub const LOSSGEN_GRU1_STATE_SIZE: usize = 16;
 
 /// GRU2 hidden state size (matches PyTorch `nn.GRU(16, 32)`).
+#[cfg(any(test, feature = "unstable-internals"))]
 pub const LOSSGEN_GRU2_STATE_SIZE: usize = 32;
 
 /// Number of warm-up iterations on first call to flush zero-initialized GRU states.
+#[cfg(any(test, feature = "unstable-internals"))]
 const WARMUP_COUNT: usize = 1000;
 
 /// Default seed for the deterministic PRNG.
+#[cfg(any(test, feature = "unstable-internals"))]
 const DEFAULT_RNG_SEED: u32 = 42;
 
 // ---------------------------------------------------------------------------
@@ -48,10 +56,12 @@ const DEFAULT_RNG_SEED: u32 = 42;
 /// Stored in `LossGenState` so each generator instance is independent and
 /// reproducible.
 #[derive(Clone, Debug)]
+#[cfg(any(test, feature = "unstable-internals"))]
 struct Xorshift32 {
     state: u32,
 }
 
+#[cfg(any(test, feature = "unstable-internals"))]
 impl Xorshift32 {
     fn new(seed: u32) -> Self {
         // Xorshift cannot recover from a zero state, so force nonzero.
@@ -89,6 +99,7 @@ impl Xorshift32 {
 ///
 /// Matches C `LossGen` struct from generated `lossgen_data.h`.
 #[derive(Clone, Debug)]
+#[cfg(any(test, feature = "unstable-internals"))]
 pub struct LossGen {
     pub lossgen_dense_in: LinearLayer,
     pub lossgen_gru1_input: LinearLayer,
@@ -109,6 +120,7 @@ pub struct LossGen {
 ///
 /// Matches C `LossGenState` from `lossgen.h`.
 #[derive(Clone, Debug)]
+#[cfg(any(test, feature = "unstable-internals"))]
 pub struct LossGenState {
     model: LossGen,
     gru1_state: [f32; LOSSGEN_GRU1_STATE_SIZE],
@@ -136,6 +148,7 @@ pub struct LossGenState {
 /// GRU layers (int8 quantized weights):
 /// - `lossgen_gru{1,2}_input_bias`, `_weights`, `_weights_scale`
 /// - `lossgen_gru{1,2}_recurrent_bias`, `_weights`, `_weights_scale`, `_diag`
+#[cfg(any(test, feature = "unstable-internals"))]
 pub fn init_lossgen(arrays: &[WeightArray]) -> Result<LossGen, ()> {
     // Dense input: Linear(2 → 8), float weights, tanh activation
     let lossgen_dense_in = linear_init(
@@ -235,6 +248,7 @@ pub fn init_lossgen(arrays: &[WeightArray]) -> Result<LossGen, ()> {
 // LossGenState implementation
 // ---------------------------------------------------------------------------
 
+#[cfg(any(test, feature = "unstable-internals"))]
 impl LossGenState {
     /// Create a new `LossGenState` from weight arrays with the default RNG seed.
     ///
@@ -266,6 +280,7 @@ impl LossGenState {
     /// Equivalent to C's `lossgen_load_model`. Does NOT reset GRU states,
     /// `last_loss`, `used` flag, or RNG state — only the model weights are
     /// replaced. Call `reset()` first if you want a clean state.
+    #[cfg(feature = "unstable-internals")]
     pub fn load_model(&mut self, data: &[u8]) -> Result<(), i32> {
         let arrays = parse_weights(data)?;
         let model = init_lossgen(&arrays).map_err(|()| -1)?;

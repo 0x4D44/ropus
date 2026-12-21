@@ -9,8 +9,11 @@
 //!
 //! Port of `celt/cwrs.c` (table-lookup path) from the xiph/opus C reference.
 
+#[cfg(any(test, feature = "unstable-internals"))]
 use crate::celt::range_coder::{RangeDecoder, RangeEncoder};
-use crate::types::{ec_ilog, mac16_16};
+#[cfg(any(test, feature = "unstable-internals"))]
+use crate::types::ec_ilog;
+use crate::types::mac16_16;
 
 // ============================================================================
 // Precomputed U(N,K) table
@@ -244,6 +247,7 @@ pub(crate) fn icwrs(n: i32, y: &[i32]) -> u32 {
 /// - `k` must be > 0
 /// - `y.len()` must be >= `n`
 /// - `sum(|y[i]|)` must equal `k`
+#[cfg(any(test, feature = "unstable-internals"))]
 pub fn encode_pulses(y: &[i32], n: i32, k: i32, enc: &mut RangeEncoder) {
     debug_assert!(k > 0);
     let index = icwrs(n, y);
@@ -372,6 +376,7 @@ pub(crate) fn cwrsi(mut n: i32, mut k: i32, mut i: u32, y: &mut [i32]) -> i32 {
 /// - `k` must be > 0
 /// - `n` must be > 1
 /// - `y.len()` must be >= `n`
+#[cfg(any(test, feature = "unstable-internals"))]
 pub fn decode_pulses(y: &mut [i32], n: i32, k: i32, dec: &mut RangeDecoder) -> i32 {
     debug_assert!(k > 0);
     let total = celt_pvq_v(n, k);
@@ -388,6 +393,7 @@ pub fn decode_pulses(y: &mut [i32], n: i32, k: i32, dec: &mut RangeDecoder) -> i
 /// Maximum overestimation is 0.06254 bits at `frac=4` (tested for all u32 inputs).
 /// Uses an iterative squaring method that normalizes to 16-bit precision then
 /// extracts fractional bits one at a time from MSB to LSB.
+#[cfg(any(test, feature = "unstable-internals"))]
 pub fn log2_frac(mut val: u32, mut frac: i32) -> i32 {
     let mut l = ec_ilog(val);
     // Check if val is an exact power of 2
@@ -428,6 +434,7 @@ pub fn log2_frac(mut val: u32, mut frac: i32) -> i32 {
 ///
 /// Sets `bits[k] = ceil(log2(V(n, k)))` in Q`frac` format. `bits[0]` is always 0.
 /// Used by rate.c for bit allocation tables.
+#[cfg(any(test, feature = "unstable-internals"))]
 pub fn get_required_bits(bits: &mut [i16], n: i32, maxk: i32, frac: i32) {
     debug_assert!(maxk > 0);
     debug_assert!(bits.len() > maxk as usize);

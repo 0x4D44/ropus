@@ -122,12 +122,17 @@ pub struct AnalysisInfo {
     pub valid: i32,
     pub tonality: f32,
     pub tonality_slope: f32,
+    #[cfg(feature = "unstable-internals")]
     pub noisiness: f32,
     pub activity: f32,
+    #[cfg(feature = "unstable-internals")]
     pub music_prob: f32,
+    #[cfg(feature = "unstable-internals")]
     pub music_prob_min: f32,
+    #[cfg(feature = "unstable-internals")]
     pub music_prob_max: f32,
     pub bandwidth: i32,
+    #[cfg(feature = "unstable-internals")]
     pub activity_probability: f32,
     pub max_pitch_ratio: f32,
     pub leak_boost: [u8; LEAK_BANDS],
@@ -139,12 +144,17 @@ impl Default for AnalysisInfo {
             valid: 0,
             tonality: 0.0,
             tonality_slope: 0.0,
+            #[cfg(feature = "unstable-internals")]
             noisiness: 0.0,
             activity: 0.0,
+            #[cfg(feature = "unstable-internals")]
             music_prob: 0.0,
+            #[cfg(feature = "unstable-internals")]
             music_prob_min: 0.0,
+            #[cfg(feature = "unstable-internals")]
             music_prob_max: 0.0,
             bandwidth: 0,
+            #[cfg(feature = "unstable-internals")]
             activity_probability: 0.0,
             max_pitch_ratio: 0.0,
             leak_boost: [0; LEAK_BANDS],
@@ -176,16 +186,21 @@ pub enum CeltEncoderCtl {
     SetBitrate(i32),
     SetChannels(i32),
     SetLsbDepth(i32),
+    #[cfg(any(test, feature = "unstable-internals"))]
     GetLsbDepth,
     SetPhaseInversionDisabled(i32),
+    #[cfg(any(test, feature = "unstable-internals"))]
     GetPhaseInversionDisabled,
     ResetState,
     SetAnalysis(AnalysisInfo),
     SetSilkInfo(SILKInfo),
     SetSignalling(i32),
     SetLfe(i32),
+    #[cfg(any(test, feature = "unstable-internals"))]
     SetEnergyMask, // pointer-based in C, handled differently in Rust
+    #[cfg(any(test, feature = "unstable-internals"))]
     GetFinalRange,
+    #[cfg(any(test, feature = "unstable-internals"))]
     SetInputClipping(i32),
 }
 
@@ -3418,6 +3433,7 @@ impl CeltEncoder {
     ///
     /// This compatibility wrapper preserves the historical `Option` API for
     /// callers outside fallible C API construction.
+    #[cfg(any(test, feature = "unstable-internals"))]
     pub fn new(sampling_rate: i32, channels: i32) -> Option<Self> {
         Self::try_new(sampling_rate, channels).ok()
     }
@@ -3523,6 +3539,7 @@ impl CeltEncoder {
                 }
                 self.lsb_depth = v;
             }
+            #[cfg(any(test, feature = "unstable-internals"))]
             CeltEncoderCtl::GetLsbDepth => { /* caller reads st.lsb_depth */ }
             CeltEncoderCtl::SetPhaseInversionDisabled(v) => {
                 if v < 0 || v > 1 {
@@ -3530,6 +3547,7 @@ impl CeltEncoder {
                 }
                 self.disable_inv = v;
             }
+            #[cfg(any(test, feature = "unstable-internals"))]
             CeltEncoderCtl::GetPhaseInversionDisabled => { /* caller reads st.disable_inv */ }
             CeltEncoderCtl::ResetState => {
                 self.reset();
@@ -3546,8 +3564,11 @@ impl CeltEncoder {
             CeltEncoderCtl::SetLfe(v) => {
                 self.lfe = v;
             }
+            #[cfg(any(test, feature = "unstable-internals"))]
             CeltEncoderCtl::SetEnergyMask => { /* handled separately */ }
+            #[cfg(any(test, feature = "unstable-internals"))]
             CeltEncoderCtl::GetFinalRange => { /* caller reads st.rng */ }
+            #[cfg(any(test, feature = "unstable-internals"))]
             CeltEncoderCtl::SetInputClipping(v) => {
                 self.clip = v;
             }
@@ -3556,6 +3577,7 @@ impl CeltEncoder {
     }
 
     /// Get the final range of the entropy coder (for verification).
+    #[cfg(any(test, feature = "unstable-internals"))]
     pub fn final_range(&self) -> u32 {
         self.rng
     }

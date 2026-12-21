@@ -42,6 +42,7 @@ fn failpoint_trips() -> bool {
 /// tests can inject failures into the `ropus` dependency as well as its own
 /// wrapper allocations.  The failpoint is disabled by default and has no
 /// observable effect on normal callers.
+#[cfg(any(test, feature = "unstable-internals"))]
 #[doc(hidden)]
 pub mod test_support {
     use super::{FAIL_AFTER, FAILPOINT_DISABLED};

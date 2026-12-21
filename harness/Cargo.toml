@@ -11,7 +11,7 @@ default = []
 trace-silk-encode = ["ropus/trace-silk-encode"]
 
 [dependencies]
-ropus = { path = "../ropus" }
+ropus = { path = "../ropus", features = ["unstable-internals"] }
 ogg = "0.9"
 
 [build-dependencies]

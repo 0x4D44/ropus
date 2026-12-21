@@ -3,12 +3,23 @@
 //!
 //! # Stability
 //!
-//! The stable public API consists of the items re-exported at the crate root
-//! (e.g. [`OpusEncoder`], [`OpusDecoder`], [`OpusMSEncoder`], [`OpusMSDecoder`],
-//! [`OpusRepacketizer`], and the `OPUS_*` constants). Items reachable via module
-//! paths (`ropus::opus::*`, `ropus::celt::*`, `ropus::silk::*`, `ropus::dnn::*`)
-//! are accessible but are **not** subject to semver stability guarantees pre-1.0;
-//! a future 1.0 release will tighten this surface.
+//! The public API is:
+//!
+//! - the items re-exported at the crate root: the typed facade ([`Encoder`],
+//!   [`Decoder`] and their option enums and error types), the libopus-style
+//!   handles ([`OpusEncoder`], [`OpusDecoder`], [`OpusMSEncoder`],
+//!   [`OpusMSDecoder`], [`OpusRepacketizer`]) and the `OPUS_*` constants;
+//! - the modules `ropus::opus::{decoder, encoder, multistream, repacketizer,
+//!   extensions, soft_clip, dred}`.
+//!
+//! These follow semver. The codec internals (`celt`, `silk`, `dnn`, `types` and
+//! `opus::analysis`) are private to the crate.
+//!
+//! The `unstable-internals` Cargo feature makes them public again. It exists for
+//! this repository's own crates (the C ABI shim and the differential harnesses)
+//! and is unsupported: it carries no semver guarantee, and anything behind it may
+//! change or vanish in any release. If you need something that only it exposes,
+//! open an issue describing the use.
 //!
 //! # Example
 //!
@@ -32,17 +43,17 @@
 //!
 //! # API layering
 //!
-//! `ropus` exposes two API tiers:
+//! `ropus` exposes two public API tiers:
 //!
 //! - **High-level** ([`Encoder`], [`Decoder`]): typed enums ([`DecodeMode`],
 //!   [`Channels`], [`Bitrate`], ...), `Result<_, …Error>` error types, hidden
 //!   `i32` codes. Use this for new Rust code.
-//! - **Low-level** (`ropus::opus::*`, `ropus::celt::*`, `ropus::silk::*`,
-//!   including [`OpusDecoder`], [`OpusMSDecoder`]): mirrors the libopus C ABI
+//! - **Low-level** (the `ropus::opus::*` modules listed above, including
+//!   [`OpusDecoder`], [`OpusMSDecoder`]): mirrors the libopus C API
 //!   verbatim — `bool decode_fec`, `Result<i32, i32>`, raw `i32` channel
 //!   counts. Stable so the `capi/` crate can present a byte-identical FFI.
 //!
-//! Codec-internal DSP helpers are not part of either API tier. In particular,
+//! Codec-internal DSP helpers are not part of either tier. In particular,
 //! callers cannot invoke the unchecked-indexing LPC implementation directly:
 //!
 //! ```compile_fail
@@ -63,6 +74,8 @@
 //! added later it will live alongside [`Encoder`] / [`Decoder`] and use
 //! [`DecodeMode`] like [`Decoder`] does.
 
+// Fail the -D warnings gate if a public item exposes a crate-private type.
+#![warn(unnameable_types)]
 // Clippy allows for C-to-Rust codec port patterns.
 // This is a bit-exact port of xiph/opus; these patterns are intentional.
 #![allow(
@@ -107,13 +120,32 @@
     clippy::explicit_counter_loop,
 )]
 
+#[cfg(feature = "unstable-internals")]
 #[doc(hidden)]
 pub mod allocation;
+#[cfg(not(feature = "unstable-internals"))]
+pub(crate) mod allocation;
+#[cfg(feature = "unstable-internals")]
+#[doc(hidden)]
 pub mod celt;
+#[cfg(not(feature = "unstable-internals"))]
+pub(crate) mod celt;
+#[cfg(feature = "unstable-internals")]
+#[doc(hidden)]
 pub mod dnn;
+#[cfg(not(feature = "unstable-internals"))]
+pub(crate) mod dnn;
 pub mod opus;
+#[cfg(feature = "unstable-internals")]
+#[doc(hidden)]
 pub mod silk;
+#[cfg(not(feature = "unstable-internals"))]
+pub(crate) mod silk;
+#[cfg(feature = "unstable-internals")]
+#[doc(hidden)]
 pub mod types;
+#[cfg(not(feature = "unstable-internals"))]
+pub(crate) mod types;
 
 /// Whether this codec build contains SILK encode trace instrumentation.
 ///
@@ -216,9 +248,9 @@ pub mod silk_trace {
 
 mod api;
 pub use api::{
-    Application, Bandwidth, Bitrate, Channels, DecodeError, DecodeMode, Decoder, DecoderInitError,
-    EncodeError, Encoder, EncoderBuildError, EncoderBuilder, ForceChannels, FrameDuration,
-    InbandFec, Signal,
+    Application, Bandwidth, Bitrate, BitrateRangeError, Channels, DecodeError, DecodeMode, Decoder,
+    DecoderInitError, EncodeError, Encoder, EncoderBuildError, EncoderBuilder, ForceChannels,
+    FrameDuration, InbandFec, Signal,
 };
 
 // Low-level libopus types and integer constants. These mirror the C API and are
@@ -272,6 +304,30 @@ macro_rules! uc_mut {
 pub(crate) use uc;
 pub(crate) use uc_mut;
 pub(crate) use uc_set;
+
+/// Visibility checks: with `unstable-internals` off, none of these paths resolve.
+///
+/// ```compile_fail
+/// use ropus::celt;
+/// ```
+///
+/// ```compile_fail
+/// use ropus::silk;
+/// ```
+///
+/// ```compile_fail
+/// use ropus::dnn;
+/// ```
+///
+/// ```compile_fail
+/// use ropus::types;
+/// ```
+///
+/// ```compile_fail
+/// use ropus::opus::analysis;
+/// ```
+#[cfg(all(doctest, not(feature = "unstable-internals")))]
+mod internals_are_private {}
 
 #[cfg(test)]
 mod coverage_tests;

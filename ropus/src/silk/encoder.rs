@@ -24,21 +24,26 @@ use crate::{uc, uc_set};
 pub const ENCODER_NUM_CHANNELS: usize = 2;
 pub const MAX_FS_KHZ: i32 = 16;
 pub const LA_PITCH_MS: i32 = 2;
+#[cfg(feature = "unstable-internals")]
 pub const LA_PITCH_MAX: usize = (LA_PITCH_MS * MAX_FS_KHZ) as usize;
 pub const LA_SHAPE_MS: i32 = 5;
 pub const LA_SHAPE_MAX: usize = (LA_SHAPE_MS * MAX_FS_KHZ) as usize;
 pub const FIND_PITCH_LPC_WIN_MS: i32 = 20 + (LA_PITCH_MS << 1); // 24
 pub const FIND_PITCH_LPC_WIN_MS_2_SF: i32 = 10 + (LA_PITCH_MS << 1); // 14
+#[cfg(feature = "unstable-internals")]
 pub const FIND_PITCH_LPC_WIN_MAX: usize = (FIND_PITCH_LPC_WIN_MS * MAX_FS_KHZ) as usize;
+#[cfg(feature = "unstable-internals")]
 pub const SHAPE_LPC_WIN_MAX: usize = (15 * MAX_FS_KHZ) as usize;
 pub const MAX_SHAPE_LPC_ORDER: usize = 24;
 pub const MAX_DEL_DEC_STATES: usize = 4;
 pub const DECISION_DELAY: usize = 40;
 pub const NSQ_LPC_BUF_LENGTH: usize = MAX_LPC_ORDER;
 pub const HARM_SHAPE_FIR_TAPS: usize = 3;
+#[cfg(feature = "unstable-internals")]
 pub const MAX_FIND_PITCH_LPC_ORDER: usize = 16;
 
 pub const STEREO_INTERP_LEN_MS: usize = 8; // must be even
+#[cfg(feature = "unstable-internals")]
 pub const STEREO_RATIO_SMOOTH_COEF: f64 = 0.01;
 pub const VAD_N_BANDS: usize = 4;
 pub const VAD_INTERNAL_SUBFRAMES_LOG2: usize = 2;
@@ -61,6 +66,7 @@ pub const SILK_PE_MAX_COMPLEX: i32 = 2;
 pub const WARPING_MULTIPLIER_Q16: i32 = ((0.015f64 * 65536.0) + 0.5) as i32;
 
 /// Maximum sum of log gains (Q7): 250.0 * 128
+#[cfg(feature = "unstable-internals")]
 pub const MAX_SUM_LOG_GAIN_DB_Q7: i32 = ((250.0f64 * 128.0) + 0.5) as i32;
 
 pub const NLSF_QUANT_DEL_DEC_STATES_LOG2: usize = 2;
@@ -73,6 +79,7 @@ pub const BIN_DIV_STEPS_A2NLSF: usize = 3;
 pub const MAX_ITERATIONS_A2NLSF: usize = 16;
 
 /// Pitch analysis look-ahead (reserved at beginning of analysis buffer)
+#[cfg(feature = "unstable-internals")]
 pub const SCRATCH_SIZE: usize = 3 * LA_PITCH_MAX as usize;
 
 // Error codes
@@ -308,25 +315,34 @@ pub struct SilkEncoderControl {
     pub pitch_l: [i32; MAX_NB_SUBFR],
     pub ar_q13: [i16; MAX_NB_SUBFR * MAX_SHAPE_LPC_ORDER],
     pub lf_shp_q14: [i32; MAX_NB_SUBFR],
+    #[cfg(feature = "unstable-internals")]
     pub harm_shape_fir_packed_q14: i32,
     pub tilt_q14: [i32; MAX_NB_SUBFR],
     pub harm_shape_gain_q14: [i32; MAX_NB_SUBFR],
     pub lambda_q10: i32,
     pub input_quality_q14: i32,
     pub coding_quality_q14: i32,
+    #[cfg(feature = "unstable-internals")]
     pub pitch_lag_low_bits_icdf: &'static [u8],
+    #[cfg(feature = "unstable-internals")]
     pub pitch_contour_icdf: &'static [u8],
+    #[cfg(feature = "unstable-internals")]
     pub per_index: i8,
+    #[cfg(feature = "unstable-internals")]
     pub current_voice_gain_q14: i32,
+    #[cfg(feature = "unstable-internals")]
     pub gw_temp: i32,
+    #[cfg(feature = "unstable-internals")]
     pub sparseness_q8: i32,
     pub pred_gain_q16: i32,
+    #[cfg(feature = "unstable-internals")]
     pub ltp_scaling_q14: i32,
     pub ltp_pred_cod_gain_q7: i32,
     pub res_nrg: [i32; MAX_NB_SUBFR],
     pub res_nrg_q: [i32; MAX_NB_SUBFR],
     pub gains_unq_q16: [i32; MAX_NB_SUBFR],
     pub last_gain_index_prev: i8,
+    #[cfg(feature = "unstable-internals")]
     pub sum_log_gain_q7: i32,
 }
 
@@ -340,25 +356,34 @@ impl Default for SilkEncoderControl {
             pitch_l: [0; MAX_NB_SUBFR],
             ar_q13: [0; MAX_NB_SUBFR * MAX_SHAPE_LPC_ORDER],
             lf_shp_q14: [0; MAX_NB_SUBFR],
+            #[cfg(feature = "unstable-internals")]
             harm_shape_fir_packed_q14: 0,
             tilt_q14: [0; MAX_NB_SUBFR],
             harm_shape_gain_q14: [0; MAX_NB_SUBFR],
             lambda_q10: 0,
             input_quality_q14: 0,
             coding_quality_q14: 0,
+            #[cfg(feature = "unstable-internals")]
             pitch_lag_low_bits_icdf: &SILK_UNIFORM4_ICDF,
+            #[cfg(feature = "unstable-internals")]
             pitch_contour_icdf: &SILK_PITCH_CONTOUR_NB_ICDF,
+            #[cfg(feature = "unstable-internals")]
             per_index: 0,
+            #[cfg(feature = "unstable-internals")]
             current_voice_gain_q14: 0,
+            #[cfg(feature = "unstable-internals")]
             gw_temp: 0,
+            #[cfg(feature = "unstable-internals")]
             sparseness_q8: 0,
             pred_gain_q16: 0,
+            #[cfg(feature = "unstable-internals")]
             ltp_scaling_q14: 0,
             ltp_pred_cod_gain_q7: 0,
             res_nrg: [0; MAX_NB_SUBFR],
             res_nrg_q: [0; MAX_NB_SUBFR],
             gains_unq_q16: [0; MAX_NB_SUBFR],
             last_gain_index_prev: 0,
+            #[cfg(feature = "unstable-internals")]
             sum_log_gain_q7: 0,
         }
     }
@@ -368,6 +393,7 @@ impl Default for SilkEncoderControl {
 #[derive(Clone)]
 pub struct SilkEncoderState {
     // Filter states
+    #[cfg(feature = "unstable-internals")]
     pub in_hp_state: [i32; 2],
     pub variable_hp_smth1_q15: i32,
     pub variable_hp_smth2_q15: i32,
@@ -457,6 +483,7 @@ pub struct SilkEncoderState {
     pub input_quality_bands_q15: [i32; VAD_N_BANDS],
     pub ec_prev_signal_type: i32,
     pub ec_prev_lag_index: i16,
+    #[cfg(feature = "unstable-internals")]
     pub reduced_dependency: i32,
 
     // Frame counter
@@ -475,6 +502,7 @@ impl Default for SilkEncoderState {
 impl SilkEncoderState {
     fn from_nsq_state(s_nsq: NsqState) -> Self {
         Self {
+            #[cfg(feature = "unstable-internals")]
             in_hp_state: [0; 2],
             variable_hp_smth1_q15: 0,
             variable_hp_smth2_q15: 0,
@@ -550,6 +578,7 @@ impl SilkEncoderState {
             input_quality_bands_q15: [0; VAD_N_BANDS],
             ec_prev_signal_type: 0,
             ec_prev_lag_index: 0,
+            #[cfg(feature = "unstable-internals")]
             reduced_dependency: 0,
             frame_counter: 0,
             no_speech_counter: 0,
@@ -571,6 +600,7 @@ pub struct SilkEncoderStateFix {
     pub s_shape: SilkShapeStateFix,
     pub x_buf: Vec<i16>, // 2 * MAX_FRAME_LENGTH + LA_SHAPE_MAX
     pub ltp_corr_q15: i32,
+    #[cfg(feature = "unstable-internals")]
     pub res_nrg_smth: i32,
 }
 
@@ -591,6 +621,7 @@ impl SilkEncoderStateFix {
             s_shape: SilkShapeStateFix::default(),
             x_buf,
             ltp_corr_q15: 0,
+            #[cfg(feature = "unstable-internals")]
             res_nrg_smth: 0,
         })
     }
@@ -4966,6 +4997,7 @@ pub fn silk_residual_energy_fix(
 }
 
 /// Residual energy from covariance. Matches C: `silk_residual_energy16_covar_FIX`.
+#[cfg(any(test, feature = "unstable-internals"))]
 pub fn silk_residual_energy16_covar(
     c: &[i16],
     wxx: &[i32],
@@ -8027,6 +8059,7 @@ pub fn silk_init_encoder(ps_enc: &mut SilkEncoderStateFix) -> i32 {
 }
 
 /// Get encoder size in bytes (not used in Rust, but kept for API parity).
+#[cfg(any(test, feature = "unstable-internals"))]
 pub fn silk_get_encoder_size(channels: usize) -> usize {
     core::mem::size_of::<SilkEncoder>()
         - if channels == 1 {

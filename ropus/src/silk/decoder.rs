@@ -161,6 +161,7 @@ pub enum ResamplerCoefs {
     Ratio1_3,
     Ratio1_4,
     Ratio1_6,
+    #[cfg(feature = "unstable-internals")]
     LowQuality2_3,
 }
 
@@ -289,6 +290,7 @@ impl SilkDecoderState {
     }
 
     /// Reset decoder state (preserves OSCE state).
+    #[cfg(any(test, feature = "unstable-internals"))]
     pub fn reset(&mut self) {
         self.prev_gain_q16 = 65536;
         self.exc_q14.iter_mut().for_each(|x| *x = 0);
@@ -324,6 +326,7 @@ impl SilkDecoder {
     }
 
     /// Allocate a top-level decoder using the historical infallible API.
+    #[cfg(any(test, feature = "unstable-internals"))]
     pub fn new() -> Self {
         Self::try_new().expect("SILK decoder allocation failed")
     }
@@ -353,6 +356,7 @@ pub struct SilkDecControl {
 // PLC Reset / CNG Reset
 // ===========================================================================
 
+#[cfg(any(test, feature = "unstable-internals"))]
 fn silk_plc_reset(dec: &mut SilkDecoderState) {
     let frame_len = if dec.frame_length > 0 {
         dec.frame_length as i32
@@ -1895,6 +1899,7 @@ fn get_down_fir_coefs(c: ResamplerCoefs) -> &'static [i16] {
         ResamplerCoefs::Ratio1_3 => &SILK_RESAMPLER_1_3_COEFS,
         ResamplerCoefs::Ratio1_4 => &SILK_RESAMPLER_1_4_COEFS,
         ResamplerCoefs::Ratio1_6 => &SILK_RESAMPLER_1_6_COEFS,
+        #[cfg(feature = "unstable-internals")]
         ResamplerCoefs::LowQuality2_3 => &SILK_RESAMPLER_2_3_COEFS_LQ,
         ResamplerCoefs::None => &SILK_RESAMPLER_1_3_COEFS, // fallback
     }

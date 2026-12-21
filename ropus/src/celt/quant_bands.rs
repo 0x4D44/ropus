@@ -909,6 +909,7 @@ mod tests {
             log_n: &[],
             window: &[],
             cache: crate::celt::modes::PulseCache {
+                #[cfg(feature = "unstable-internals")]
                 size: 0,
                 index: &[],
                 bits: &[],

@@ -30,6 +30,10 @@ default = []
 # diagnostic binary `fuzz_repro_diff` opts in. No production code path
 # has trace-emit calls outside this gate.
 trace-silk-encode = []
+# For this repository's own crates (the C ABI shim and the differential
+# harnesses). Unsupported: no semver guarantees; items may change or vanish
+# in any release.
+unstable-internals = []
 
 [dependencies]
 wide = "0.7"

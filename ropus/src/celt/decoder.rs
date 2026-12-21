@@ -728,6 +728,7 @@ impl CeltDecoder {
     ///
     /// This compatibility wrapper preserves the historical error-code API for
     /// callers outside fallible C API construction.
+    #[cfg(any(test, feature = "unstable-internals"))]
     pub fn new(sampling_rate: i32, channels: i32) -> Result<Self, i32> {
         Self::try_new(sampling_rate, channels)
     }
@@ -2095,6 +2096,7 @@ impl CeltDecoder {
     }
 
     /// Get current complexity setting.
+    #[cfg(any(test, feature = "unstable-internals"))]
     pub fn get_complexity(&self) -> i32 {
         self.complexity
     }
@@ -2127,6 +2129,7 @@ impl CeltDecoder {
     }
 
     /// Get and clear the sticky error flag.
+    #[cfg(any(test, feature = "unstable-internals"))]
     pub fn get_and_clear_error(&mut self) -> i32 {
         let err = self.error;
         self.error = 0;
@@ -2134,6 +2137,7 @@ impl CeltDecoder {
     }
 
     /// Get the decoder lookahead in output samples.
+    #[cfg(any(test, feature = "unstable-internals"))]
     pub fn get_lookahead(&self) -> i32 {
         self.overlap / self.downsample
     }

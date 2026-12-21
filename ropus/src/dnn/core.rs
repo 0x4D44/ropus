@@ -6,6 +6,7 @@
 //! All computation is IEEE 754 single-precision float. No fixed-point
 //! arithmetic in this module (unlike CELT/SILK core).
 
+#[cfg(any(test, feature = "unstable-internals"))]
 use std::f32::consts::PI;
 
 use crate::allocation;
@@ -24,12 +25,17 @@ pub const ACTIVATION_SWISH: i32 = 5;
 pub const ACTIVATION_EXP: i32 = 6;
 
 // Weight types (matches nnet.h)
+#[cfg(any(test, feature = "unstable-internals"))]
 pub const WEIGHT_TYPE_FLOAT: i32 = 0;
+#[cfg(any(test, feature = "unstable-internals"))]
 pub const WEIGHT_TYPE_INT: i32 = 1;
+#[cfg(feature = "unstable-internals")]
 pub const WEIGHT_TYPE_QWEIGHT: i32 = 2;
+#[cfg(any(test, feature = "unstable-internals"))]
 pub const WEIGHT_TYPE_INT8: i32 = 3;
 
 // Weight blob constants
+#[cfg(any(test, feature = "unstable-internals"))]
 pub const WEIGHT_BLOB_VERSION: i32 = 0;
 pub const WEIGHT_BLOCK_SIZE: usize = 64;
 const SPARSE_BLOCK_SIZE: usize = 32;
@@ -41,19 +47,30 @@ const MAX_ACTIVATIONS: usize = 4096;
 const MAX_INPUTS: usize = 2048;
 
 // NNDSP constants (matches nndsp.h)
+#[cfg(any(test, feature = "unstable-internals"))]
 pub const ADACONV_MAX_KERNEL_SIZE: usize = 32;
+#[cfg(any(test, feature = "unstable-internals"))]
 pub const ADACONV_MAX_INPUT_CHANNELS: usize = 3;
+#[cfg(any(test, feature = "unstable-internals"))]
 pub const ADACONV_MAX_OUTPUT_CHANNELS: usize = 3;
+#[cfg(any(test, feature = "unstable-internals"))]
 pub const ADACONV_MAX_FRAME_SIZE: usize = 240;
+#[cfg(any(test, feature = "unstable-internals"))]
 pub const ADACONV_MAX_OVERLAP_SIZE: usize = 120;
 
+#[cfg(any(test, feature = "unstable-internals"))]
 pub const ADACOMB_MAX_LAG: usize = 300;
+#[cfg(any(test, feature = "unstable-internals"))]
 pub const ADACOMB_MAX_KERNEL_SIZE: usize = 16;
+#[cfg(any(test, feature = "unstable-internals"))]
 pub const ADACOMB_MAX_FRAME_SIZE: usize = 80;
 
+#[cfg(any(test, feature = "unstable-internals"))]
 pub const ADASHAPE_MAX_INPUT_DIM: usize = 512;
+#[cfg(any(test, feature = "unstable-internals"))]
 pub const ADASHAPE_MAX_FRAME_SIZE: usize = 240;
 
+#[cfg(any(test, feature = "unstable-internals"))]
 const LOG256: f32 = 5.5451774445;
 
 // ===========================================================================
@@ -129,6 +146,7 @@ pub struct Conv2dLayer {
 #[derive(Clone, Debug)]
 pub struct WeightArray {
     pub name: String,
+    #[cfg(any(test, feature = "unstable-internals"))]
     pub weight_type: i32,
     pub size: usize,
     pub data: Vec<u8>,
@@ -136,12 +154,15 @@ pub struct WeightArray {
 
 /// Adaptive convolution state. Matches C `AdaConvState`.
 #[derive(Clone, Debug)]
+#[cfg(any(test, feature = "unstable-internals"))]
 pub struct AdaConvState {
     pub history: Vec<f32>,
     pub last_kernel: Vec<f32>,
+    #[cfg(feature = "unstable-internals")]
     pub last_gain: f32,
 }
 
+#[cfg(any(test, feature = "unstable-internals"))]
 impl AdaConvState {
     pub fn new() -> Self {
         Self {
@@ -152,6 +173,7 @@ impl AdaConvState {
                     * ADACONV_MAX_INPUT_CHANNELS
                     * ADACONV_MAX_OUTPUT_CHANNELS
             ],
+            #[cfg(feature = "unstable-internals")]
             last_gain: 0.0,
         }
     }
@@ -159,6 +181,7 @@ impl AdaConvState {
 
 /// Adaptive comb filter state. Matches C `AdaCombState`.
 #[derive(Clone, Debug)]
+#[cfg(any(test, feature = "unstable-internals"))]
 pub struct AdaCombState {
     pub history: Vec<f32>,
     pub last_kernel: Vec<f32>,
@@ -166,6 +189,7 @@ pub struct AdaCombState {
     pub last_pitch_lag: usize,
 }
 
+#[cfg(any(test, feature = "unstable-internals"))]
 impl AdaCombState {
     pub fn new() -> Self {
         Self {
@@ -179,6 +203,7 @@ impl AdaCombState {
 
 /// Adaptive waveform shaping state. Matches C `AdaShapeState`.
 #[derive(Clone, Debug)]
+#[cfg(any(test, feature = "unstable-internals"))]
 pub struct AdaShapeState {
     pub conv_alpha1f_state: Vec<f32>,
     pub conv_alpha1t_state: Vec<f32>,
@@ -186,6 +211,7 @@ pub struct AdaShapeState {
     pub interpolate_state: [f32; 1],
 }
 
+#[cfg(any(test, feature = "unstable-internals"))]
 impl AdaShapeState {
     pub fn new() -> Self {
         Self {
@@ -203,18 +229,21 @@ impl AdaShapeState {
 
 /// Match C `exp()` — double precision with float argument/result.
 #[inline(always)]
+#[cfg(any(test, feature = "unstable-internals"))]
 fn exp_dp(x: f32) -> f32 {
     (x as f64).exp() as f32
 }
 
 /// Match C `cos()` — double precision.
 #[inline(always)]
+#[cfg(any(test, feature = "unstable-internals"))]
 fn cos_dp(x: f64) -> f64 {
     x.cos()
 }
 
 /// Match C `sqrt()` — double precision with float argument/result.
 #[inline(always)]
+#[cfg(any(test, feature = "unstable-internals"))]
 fn sqrt_dp(x: f32) -> f32 {
     (x as f64).sqrt() as f32
 }
@@ -222,6 +251,7 @@ fn sqrt_dp(x: f32) -> f32 {
 /// Match C `(float)log(x)` — double precision log, result truncated to float.
 /// Used for `celt_log` in the float API path.
 #[inline(always)]
+#[cfg(any(test, feature = "unstable-internals"))]
 fn celt_log_f(x: f32) -> f32 {
     (x as f64).ln() as f32
 }
@@ -292,6 +322,7 @@ pub fn lpcnet_exp(x: f32) -> f32 {
 /// Fast log2(x) approximation using IEEE 754 bit extraction.
 /// Matches C `log2_approx` from common.h.
 #[inline]
+#[cfg(any(test, feature = "unstable-internals"))]
 pub fn log2_approx(x: f32) -> f32 {
     let bits = x.to_bits() as i32;
     let integer = (bits >> 23) - 127;
@@ -305,12 +336,14 @@ pub fn log2_approx(x: f32) -> f32 {
 
 /// Fast ln(x) approximation. Matches C `log_approx` macro from common.h.
 #[inline]
+#[cfg(any(test, feature = "unstable-internals"))]
 pub fn log_approx(x: f32) -> f32 {
     0.69315 * log2_approx(x)
 }
 
 /// Convert mu-law encoded value to linear PCM.
 /// Matches C `ulaw2lin` from common.h.
+#[cfg(any(test, feature = "unstable-internals"))]
 pub fn ulaw2lin(u: f32) -> f32 {
     let scale_1: f32 = 32768.0 / 255.0;
     let u = u - 128.0;
@@ -324,6 +357,7 @@ pub fn ulaw2lin(u: f32) -> f32 {
 
 /// Convert linear PCM to mu-law encoded value.
 /// Matches C `lin2ulaw` from common.h.
+#[cfg(any(test, feature = "unstable-internals"))]
 pub fn lin2ulaw(x: f32) -> i32 {
     let scale: f32 = 255.0 / 32768.0;
     let s = if x >= 0.0 { 1 } else { -1 };
@@ -677,6 +711,7 @@ pub fn compute_glu(layer: &LinearLayer, output: &mut [f32], input: &[f32]) {
 
 /// In-place GLU: data = data * sigmoid(W * data + bias).
 /// Matches C `compute_glu` from nnet.c (output == input case).
+#[cfg(any(test, feature = "unstable-internals"))]
 pub fn compute_glu_inplace(layer: &LinearLayer, data: &mut [f32]) {
     let n = layer.nb_outputs;
     debug_assert_eq!(layer.nb_inputs, n);
@@ -691,6 +726,7 @@ pub fn compute_glu_inplace(layer: &LinearLayer, data: &mut [f32]) {
 /// Gated activation: output = input * activation(W * input + bias).
 /// Like GLU but with caller-specified activation instead of hardcoded sigmoid.
 /// Matches C `compute_gated_activation` declaration in nnet.h.
+#[cfg(any(test, feature = "unstable-internals"))]
 pub fn compute_gated_activation(
     layer: &LinearLayer,
     output: &mut [f32],
@@ -708,6 +744,7 @@ pub fn compute_gated_activation(
 }
 
 /// In-place gated activation.
+#[cfg(any(test, feature = "unstable-internals"))]
 pub fn compute_gated_activation_inplace(layer: &LinearLayer, data: &mut [f32], activation: i32) {
     let n = layer.nb_outputs;
     debug_assert_eq!(layer.nb_inputs, n);
@@ -995,6 +1032,7 @@ fn parse_record(data: &[u8], offset: &mut usize) -> Result<WeightArray, i32> {
     }
     let base = *offset;
     let _version = read_i32_ne(data, base + 4);
+    #[cfg(any(test, feature = "unstable-internals"))]
     let weight_type = read_i32_ne(data, base + 8);
     let size = read_i32_ne(data, base + 12);
     let block_size = read_i32_ne(data, base + 16);
@@ -1026,6 +1064,7 @@ fn parse_record(data: &[u8], offset: &mut usize) -> Result<WeightArray, i32> {
 
     Ok(WeightArray {
         name,
+        #[cfg(any(test, feature = "unstable-internals"))]
         weight_type,
         size: size as usize,
         data: array_data,
@@ -1224,6 +1263,7 @@ pub fn conv2d_init(
 ///
 /// This is a local implementation used by AdaConv/AdaComb until the CELT
 /// pitch module is ported.
+#[cfg(any(test, feature = "unstable-internals"))]
 fn pitch_xcorr(x: &[f32], y: &[f32], xcorr: &mut [f32], len: usize, max_pitch: usize) {
     for i in 0..max_pitch {
         let mut sum = 0.0f32;
@@ -1236,6 +1276,7 @@ fn pitch_xcorr(x: &[f32], y: &[f32], xcorr: &mut [f32], len: usize, max_pitch: u
 
 /// Compute raised-cosine overlap window: w[n] = 0.5 + 0.5 * cos(π(n+0.5)/N).
 /// Matches C `compute_overlap_window` from nndsp.c.
+#[cfg(any(test, feature = "unstable-internals"))]
 pub fn compute_overlap_window(window: &mut [f32], overlap_size: usize) {
     for i in 0..overlap_size {
         // M_PI is defined as 3.141592653589793f (float) in C nndsp.c.
@@ -1248,6 +1289,7 @@ pub fn compute_overlap_window(window: &mut [f32], overlap_size: usize) {
 
 /// Normalize kernel per output channel: kernel *= gain / ||kernel||_2.
 /// Matches C `scale_kernel` from nndsp.c.
+#[cfg(any(test, feature = "unstable-internals"))]
 fn scale_kernel(
     kernel: &mut [f32],
     in_channels: usize,
@@ -1277,6 +1319,7 @@ fn scale_kernel(
 
 /// Transform raw gains: gain = exp(a * gain + b).
 /// Matches C `transform_gains` from nndsp.c.
+#[cfg(any(test, feature = "unstable-internals"))]
 fn transform_gains(gains: &mut [f32], num_gains: usize, filter_gain_a: f32, filter_gain_b: f32) {
     for i in 0..num_gains {
         // C exp() promotes float arg to double
@@ -1291,6 +1334,7 @@ fn transform_gains(gains: &mut [f32], num_gains: usize, filter_gain_a: f32, filt
 /// Adaptive convolution: feature-conditioned FIR filter with overlap-add crossfading.
 /// Matches C `adaconv_process_frame` from nndsp.c.
 #[allow(clippy::too_many_arguments)]
+#[cfg(any(test, feature = "unstable-internals"))]
 pub fn adaconv_process_frame(
     state: &mut AdaConvState,
     x_out: &mut [f32],
@@ -1424,6 +1468,7 @@ pub fn adaconv_process_frame(
 /// Adaptive comb filter: pitch-conditioned filtering with overlap-add crossfading.
 /// Matches C `adacomb_process_frame` from nndsp.c.
 #[allow(clippy::too_many_arguments)]
+#[cfg(any(test, feature = "unstable-internals"))]
 pub fn adacomb_process_frame(
     state: &mut AdaCombState,
     x_out: &mut [f32],
@@ -1548,6 +1593,7 @@ pub fn adacomb_process_frame(
 /// Adaptive waveform shaping: time-varying gain envelope from features.
 /// Matches C `adashape_process_frame` from nndsp.c.
 #[allow(clippy::too_many_arguments)]
+#[cfg(any(test, feature = "unstable-internals"))]
 pub fn adashape_process_frame(
     state: &mut AdaShapeState,
     x_out: &mut [f32],

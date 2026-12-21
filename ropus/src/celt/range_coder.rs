@@ -206,6 +206,7 @@ impl<'a> RangeEncoder<'a> {
     }
 
     /// Returns the current low end of the coding interval (debug).
+    #[cfg(feature = "unstable-internals")]
     pub fn get_val(&self) -> u32 {
         self.val
     }
@@ -223,6 +224,7 @@ impl<'a> RangeEncoder<'a> {
     }
 
     /// Debug: returns (val, offs, end_offs, storage, nend_bits, rem, ext).
+    #[cfg(any(test, feature = "unstable-internals"))]
     pub fn debug_state(&self) -> (u32, u32, u32, u32, i32, i32, u32) {
         (
             self.val,
@@ -242,6 +244,7 @@ impl<'a> RangeEncoder<'a> {
     }
 
     /// Debug accessor for nbits_total.
+    #[cfg(any(test, feature = "unstable-internals"))]
     pub fn nbits_total(&self) -> i32 {
         self.nbits_total
     }
@@ -643,12 +646,14 @@ impl<'a> RangeDecoder<'a> {
 
     /// Number of range-coded bytes read so far.
     #[inline(always)]
+    #[cfg(any(test, feature = "unstable-internals"))]
     pub fn range_bytes(&self) -> u32 {
         self.offs
     }
 
     /// Reference to the input buffer.
     #[inline(always)]
+    #[cfg(feature = "unstable-internals")]
     pub fn buffer(&self) -> &[u8] {
         self.buf
     }
@@ -679,14 +684,17 @@ impl<'a> RangeDecoder<'a> {
     }
 
     /// Debug: get val
+    #[cfg(any(test, feature = "unstable-internals"))]
     pub fn debug_val(&self) -> u32 {
         self.val
     }
     /// Debug: get ext
+    #[cfg(any(test, feature = "unstable-internals"))]
     pub fn debug_ext(&self) -> u32 {
         self.ext
     }
     /// Debug: get nbits_total
+    #[cfg(any(test, feature = "unstable-internals"))]
     pub fn debug_nbits_total(&self) -> i32 {
         self.nbits_total
     }
@@ -701,6 +709,7 @@ impl<'a> RangeDecoder<'a> {
 
     /// Returns the internal error flag as raw integer.
     #[inline(always)]
+    #[cfg(any(test, feature = "unstable-internals"))]
     pub fn get_error(&self) -> i32 {
         self.error
     }

@@ -15,8 +15,11 @@ pub(crate) fn checked_sample_count(frame_size: i32, channels: i32) -> Option<usi
     frame_size.checked_mul(channels)
 }
 
+#[cfg(feature = "unstable-internals")]
 #[doc(hidden)]
 pub mod analysis;
+#[cfg(not(feature = "unstable-internals"))]
+pub(crate) mod analysis;
 pub mod decoder;
 pub mod dred;
 pub mod encoder;

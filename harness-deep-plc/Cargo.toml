@@ -7,7 +7,7 @@ publish = false
 description = "Sibling float-mode harness for DEEP_PLC comparison between ropus and the xiph C reference. See `wrk_journals/2026.04.19 - JRN - stage7-dnn-wiring-supervisor.md` Stage 7b.2."
 
 [dependencies]
-ropus = { path = "../ropus" }
+ropus = { path = "../ropus", features = ["unstable-internals"] }
 
 [build-dependencies]
 cc = "1"

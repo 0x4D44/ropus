@@ -16,10 +16,11 @@
 //! exposed here.
 
 use crate::dnn::core::parse_weights;
+pub use crate::dnn::dred::OpusDred;
 use crate::dnn::dred::{
     DRED_EXPERIMENTAL_BYTES, DRED_EXPERIMENTAL_VERSION, DRED_EXTENSION_ID, DRED_LATENT_DIM,
-    DRED_MAX_LATENTS, DRED_NUM_FEATURES, DRED_NUM_REDUNDANCY_FRAMES, OpusDred, RDOVAEDec,
-    RDOVAEDecState, init_rdovaedec,
+    DRED_MAX_LATENTS, DRED_NUM_FEATURES, DRED_NUM_REDUNDANCY_FRAMES, RDOVAEDec, RDOVAEDecState,
+    init_rdovaedec,
 };
 use crate::dnn::embedded_weights::WEIGHTS_BLOB;
 use crate::opus::decoder::{

@@ -6,15 +6,6 @@
 //! multiplies, since Rust has native i64.
 
 // ---------------------------------------------------------------------------
-// Type aliases (matching opus_types.h)
-// ---------------------------------------------------------------------------
-
-pub type OpusInt16 = i16;
-pub type OpusInt32 = i32;
-pub type OpusUint32 = u32;
-pub type OpusInt64 = i64;
-
-// ---------------------------------------------------------------------------
 // Constants (matching arch.h)
 // ---------------------------------------------------------------------------
 
@@ -27,7 +18,6 @@ pub const NORM_SHIFT: i32 = 24;
 pub const NORM_SCALING: i32 = 1 << NORM_SHIFT;
 pub const EPSILON: i32 = 1;
 pub const VERY_SMALL: i32 = 0;
-pub const VERY_LARGE16: i32 = 32767;
 pub const Q15_ONE: i32 = 32767;
 pub const CELT_SIG_SCALE: f32 = 32768.0;
 pub const CELT_LPC_ORDER: usize = 24;

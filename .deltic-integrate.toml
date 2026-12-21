@@ -3,6 +3,9 @@ fallback = [
   { program = "cargo", args = ["fmt", "--all", "--", "--check"] },
   { program = "cargo", args = ["clippy", "--workspace", "--all-targets", "--locked", "--", "-D", "warnings"] },
   { program = "cargo", args = ["test", "--workspace", "--locked"] },
+  # A workspace build turns unstable-internals on; these build ropus with it off.
+  { program = "cargo", args = ["clippy", "-p", "ropus", "--all-targets", "--locked", "--", "-D", "warnings"] },
+  { program = "cargo", args = ["test", "-p", "ropus", "--locked"] },
 ]
 
 [[component]]

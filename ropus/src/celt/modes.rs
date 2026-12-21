@@ -189,6 +189,7 @@ static CACHE_CAPS50: [u8; 168] = [
 /// for all `(LM, band)` combinations.
 pub struct PulseCache {
     /// Total number of entries in the `bits` table.
+    #[cfg(feature = "unstable-internals")]
     pub size: i32,
     /// Index table mapping (LM, band) to offset in `bits`.
     /// Length: `nbEBands * (maxLM + 2)`.
@@ -228,6 +229,7 @@ pub struct CELTMode {
     /// Maximum LM value (log2 of max number of short blocks per frame).
     pub max_lm: i32,
     /// Number of short MDCTs in a frame at maximum LM: `1 << max_lm`.
+    #[cfg(any(test, feature = "unstable-internals"))]
     pub nb_short_mdcts: i32,
     /// Size of one short MDCT in samples (frequency bins per short block).
     pub short_mdct_size: i32,
@@ -265,6 +267,7 @@ pub static MODE_48000_960_120: CELTMode = CELTMode {
     preemph: [27853, 0, 4096, 8192],
     ebands: &EBAND5MS,
     max_lm: 3,
+    #[cfg(any(test, feature = "unstable-internals"))]
     nb_short_mdcts: 8,
     short_mdct_size: 120,
     nb_alloc_vectors: 11,
@@ -272,6 +275,7 @@ pub static MODE_48000_960_120: CELTMode = CELTMode {
     log_n: &LOG_N400,
     window: &WINDOW120,
     cache: PulseCache {
+        #[cfg(feature = "unstable-internals")]
         size: 392,
         index: &CACHE_INDEX50,
         bits: &CACHE_BITS50,
@@ -280,9 +284,11 @@ pub static MODE_48000_960_120: CELTMode = CELTMode {
 };
 
 /// List of all compiled-in static modes.
+#[cfg(any(test, feature = "unstable-internals"))]
 static STATIC_MODE_LIST: [&CELTMode; TOTAL_MODES] = [&MODE_48000_960_120];
 
 /// Number of static modes available.
+#[cfg(any(test, feature = "unstable-internals"))]
 const TOTAL_MODES: usize = 1;
 
 // ===========================================================================
@@ -300,6 +306,7 @@ const TOTAL_MODES: usize = 1;
 /// - j=1: frame_size=480 (10 ms, LM=2)
 /// - j=2: frame_size=240 (5 ms, LM=1)
 /// - j=3: frame_size=120 (2.5 ms, LM=0)
+#[cfg(any(test, feature = "unstable-internals"))]
 pub fn mode_create(fs: i32, frame_size: i32) -> Option<&'static CELTMode> {
     for mode in STATIC_MODE_LIST.iter() {
         for j in 0..4i32 {

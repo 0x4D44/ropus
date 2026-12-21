@@ -450,6 +450,7 @@ pub(crate) fn opus_fft(st: &KissFftState, fin: &[KissFftCpx], fout: &mut [KissFf
 /// least `st.nfft` elements, and every entry in `st.bitrev[..st.nfft]` must be
 /// a valid index into `fout`. The factor and twiddle tables in `st` must satisfy
 /// the invariants documented by [`KissFftState`].
+#[cfg(any(test, feature = "unstable-internals"))]
 pub unsafe fn opus_ifft(st: &KissFftState, fin: &[KissFftCpx], fout: &mut [KissFftCpx]) {
     let bitrev = st.bitrev;
     for i in 0..st.nfft as usize {

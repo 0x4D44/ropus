@@ -10,7 +10,7 @@ name = "mdopus_capi"
 crate-type = ["staticlib", "rlib"]
 
 [dependencies]
-ropus = { path = "../ropus" }
+ropus = { path = "../ropus", features = ["unstable-internals"] }
 
 [build-dependencies]
 cc = "1"

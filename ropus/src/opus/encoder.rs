@@ -647,12 +647,17 @@ fn analysis_info_to_celt(info: &AnalysisInfo) -> CeltAnalysisInfo {
         valid: info.valid,
         tonality: info.tonality,
         tonality_slope: info.tonality_slope,
+        #[cfg(feature = "unstable-internals")]
         noisiness: info.noisiness,
         activity: info.activity,
+        #[cfg(feature = "unstable-internals")]
         music_prob: info.music_prob,
+        #[cfg(feature = "unstable-internals")]
         music_prob_min: info.music_prob_min,
+        #[cfg(feature = "unstable-internals")]
         music_prob_max: info.music_prob_max,
         bandwidth: info.bandwidth,
+        #[cfg(feature = "unstable-internals")]
         activity_probability: info.activity_probability,
         max_pitch_ratio: info.max_pitch_ratio,
         leak_boost,
@@ -4212,12 +4217,14 @@ impl OpusEncoder {
     }
 
     /// Access the internal SILK encoder state (for diagnostic/debugging use).
+    #[cfg(feature = "unstable-internals")]
     pub fn silk_encoder(&self) -> Option<&SilkEncoder> {
         self.silk_enc.as_ref()
     }
 
     /// Return key SILK encoder internal state for comparison testing.
     /// Returns None if no SILK encoder is allocated.
+    #[cfg(feature = "unstable-internals")]
     pub fn get_silk_state(&self) -> Option<SilkEncoderSnapshot> {
         let silk = self.silk_enc.as_ref()?;
         let s = &silk.state_fxx[0].s_cmn;
@@ -7949,6 +7956,7 @@ mod tests {
         }
 
         // ---- silk_encoder() and get_silk_state() accessors
+        #[cfg(feature = "unstable-internals")]
         #[test]
         fn bc_silk_encoder_accessors() {
             let enc = OpusEncoder::new(48000, 2, OPUS_APPLICATION_VOIP).unwrap();

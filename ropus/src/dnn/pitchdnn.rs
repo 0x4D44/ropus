@@ -247,6 +247,7 @@ pub fn init_pitchdnn(arrays: &[WeightArray]) -> Result<PitchDnn, ()> {
 
 impl PitchDnnState {
     /// Fallibly create a state with model weights loaded from weight arrays.
+    #[cfg(any(test, feature = "unstable-internals"))]
     pub fn try_new(arrays: &[WeightArray]) -> Result<Self, ()> {
         let model = init_pitchdnn(arrays)?;
         Self::try_new_with_model(model)
@@ -268,12 +269,14 @@ impl PitchDnnState {
 
     /// Create a new state with model weights loaded from weight arrays.
     /// Matches C `pitchdnn_init` (non-`USE_WEIGHTS_FILE` path).
+    #[cfg(any(test, feature = "unstable-internals"))]
     pub fn new(arrays: &[WeightArray]) -> Result<Self, ()> {
         Self::try_new(arrays)
     }
 
     /// Create a new state without loading weights (for later `load_model()`).
     /// Matches C `pitchdnn_init` (`USE_WEIGHTS_FILE` path).
+    #[cfg(any(test, feature = "unstable-internals"))]
     pub fn new_empty() -> Self {
         Self::try_new_empty().expect("PitchDNN state allocation failed")
     }
@@ -297,6 +300,7 @@ impl PitchDnnState {
 
     /// Load model weights from a serialized binary weight blob.
     /// Matches C `pitchdnn_load_model`. Returns `Ok(())` on success, `Err(-1)` on failure.
+    #[cfg(any(test, feature = "unstable-internals"))]
     pub fn load_model(&mut self, data: &[u8]) -> Result<(), i32> {
         self.try_load_model(data).map_err(|_| -1)
     }

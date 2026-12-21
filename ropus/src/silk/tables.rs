@@ -8,6 +8,7 @@
 // Constants from define.h, SigProc_FIX.h, pitch_est_defines.h, resampler
 // ---------------------------------------------------------------------------
 
+#[cfg(feature = "unstable-internals")]
 pub const SILK_MAX_ORDER_LPC: usize = 24;
 pub const MAX_LPC_ORDER: usize = 16;
 pub const NB_LTP_CBKS: usize = 3;
@@ -41,9 +42,12 @@ pub const PE_NB_CBKS_STAGE2_EXT: usize = 11;
 pub const PE_NB_CBKS_STAGE3_MAX: usize = 34;
 pub const PE_NB_CBKS_STAGE3_MID: usize = 24;
 pub const PE_NB_CBKS_STAGE3_MIN: usize = 16;
+#[cfg(feature = "unstable-internals")]
 pub const SILK_PE_MIN_COMPLEX: usize = 0;
 pub const SILK_PE_MAX_COMPLEX: usize = 2;
+#[cfg(feature = "unstable-internals")]
 pub const PE_MAX_FS_KHZ: usize = 16;
+#[cfg(feature = "unstable-internals")]
 pub const PE_MAX_LAG: usize = PE_MAX_LAG_MS * PE_MAX_FS_KHZ;
 
 // Resampler constants
@@ -727,6 +731,7 @@ pub const SILK_RESAMPLER_1_6_COEFS: [i16; 2 + RESAMPLER_DOWN_ORDER_FIR2 / 2] = [
 ];
 
 /// Low-quality IIR/FIR coefficients for 2/3 downsampling
+#[cfg(feature = "unstable-internals")]
 pub const SILK_RESAMPLER_2_3_COEFS_LQ: [i16; 2 + 2 * 2] = [-2797, -6507, 4697, 10739, 1567, 8276];
 
 /// 12-phase fractional FIR interpolation table [12][4], Q15
