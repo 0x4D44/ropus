@@ -4,9 +4,9 @@
 //! Fixed-point path (non-RES24, non-QEXT, non-DRED).
 //!
 //! Tonality / speech-vs-music analysis (Stage 6) is wired in via
-//! [`super::analysis`]. At complexity >= 10 and sample rate 16..48 kHz, the
+//! `opus::analysis`. At complexity >= 10 and sample rate 16..48 kHz, the
 //! encoder runs `run_analysis` per frame and consumes the resulting
-//! [`AnalysisInfo`] for mode / bandwidth / DTX decisions, and forwards it
+//! `AnalysisInfo` for mode / bandwidth / DTX decisions, and forwards it
 //! to the CELT encoder via `CELT_SET_ANALYSIS`.
 
 use crate::allocation::try_vec_with_len;

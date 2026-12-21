@@ -15,6 +15,7 @@ cargo_packages = ["ropus"]
 gate = [
   { program = "cargo", args = ["fmt", "--all", "--", "--check"] },
   { program = "cargo", args = ["clippy", "-p", "ropus", "--all-targets", "--locked", "--", "-D", "warnings"] },
+  { program = "cargo", args = ["clippy", "-p", "ropus", "--all-targets", "--features", "unstable-internals", "--locked", "--", "-D", "warnings"] },
   { program = "cargo", args = ["test", "-p", "ropus", "--locked"] },
 ]
 

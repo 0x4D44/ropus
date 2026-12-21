@@ -51,7 +51,7 @@
 //! - **Low-level** (the `ropus::opus::*` modules listed above, including
 //!   [`OpusDecoder`], [`OpusMSDecoder`]): mirrors the libopus C API
 //!   verbatim — `bool decode_fec`, `Result<i32, i32>`, raw `i32` channel
-//!   counts. Stable so the `capi/` crate can present a byte-identical FFI.
+//!   counts. Stable, and the basis of the `capi/` crate's byte-identical FFI.
 //!
 //! Codec-internal DSP helpers are not part of either tier. In particular,
 //! callers cannot invoke the unchecked-indexing LPC implementation directly:
