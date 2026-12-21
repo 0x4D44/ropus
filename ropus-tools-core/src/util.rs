@@ -428,9 +428,9 @@ mod tests {
 
         #[cfg(unix)]
         {
-            use std::os::unix::fs::{PermissionsExt, set_permissions};
+            use std::os::unix::fs::PermissionsExt;
 
-            set_permissions(&output, fs::Permissions::from_mode(0o640))
+            fs::set_permissions(&output, fs::Permissions::from_mode(0o640))
                 .expect("restrict original output");
         }
 
@@ -457,12 +457,12 @@ mod tests {
     #[cfg(unix)]
     #[test]
     fn atomic_output_uses_safe_new_mode_and_preserves_existing_mode() {
-        use std::os::unix::fs::{PermissionsExt, set_permissions};
+        use std::os::unix::fs::PermissionsExt;
 
         let dir = test_dir();
         let existing = dir.join("existing.opus");
         fs::write(&existing, b"original").expect("write original output");
-        set_permissions(&existing, fs::Permissions::from_mode(0o640))
+        fs::set_permissions(&existing, fs::Permissions::from_mode(0o640))
             .expect("set existing output mode");
 
         let (atomic, mut temp) = AtomicOutput::create(&existing).expect("create existing output");
