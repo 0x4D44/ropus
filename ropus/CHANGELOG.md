@@ -4,6 +4,86 @@ All notable changes to the `ropus` crate are documented here. The format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this
 crate aims to follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.13.1] - 2026-12-21
+
+A C-parity and soundness release from a full code review against the C
+reference. No public signatures change. Behaviour changes callers could
+notice are listed under **Changed**.
+
+### Changed
+
+- `api::Decoder::decode` with an empty packet (packet loss) conceals one
+  frame of the last packet's duration (20 ms if none yet), capped by the
+  output buffer, instead of filling the whole buffer. Call it repeatedly to
+  cover a longer gap. (ROP-BUG-NMI-00021, `3a07969`)
+- `allocation::try_box_zeroed` is now crate-private and `unsafe`; it was
+  `#[doc(hidden)]` and unsound for types where all-zero bytes are invalid.
+  The zero-size allocation paths no longer call the allocator with size 0.
+  (ROP-BUG-NMI-00022, `8caf1b5`)
+- `OpusEncoder::reset` clears `prev_channels`, the DRED duration and
+  energy masking, as C does. (ROP-BUG-NMI-00008, `ea6e237`)
+- `opus_packet_get_bandwidth`, `_get_samples_per_frame` and
+  `_get_nb_channels` return an error code for an empty slice instead of
+  panicking. (ROP-BUG-NMI-00023, `9e19841`)
+- `celt::tables::E_MEANS` now holds C's `eMeans` values; all 25 were
+  wrong. (ROP-BUG-NMI-00033, `5d33642`)
+
+### Fixed
+
+- Multistream and projection:
+  - Surround encode with `OPUS_AUTO` bitrate picks the bandwidth as C
+    does. (ROP-BUG-NMI-00001, `ec2ac1c`)
+  - Decode validates and decodes only the first `len` bytes.
+    (ROP-BUG-NMI-00028, `d4d7621`)
+  - Encode and decode return an error on an undersized PCM slice instead of
+    panicking. (ROP-BUG-NMI-00029, `921508a`)
+  - The surround `log_sum` table matches C. (ROP-BUG-NMI-00024, `b4ec04f`)
+  - Projection demix accumulation wraps `int16` as C does.
+    (ROP-BUG-NMI-00025, `94b6373`)
+  - The projection encoder analyses the raw input, and rejects non-standard
+    frame sizes instead of clamping them. (ROP-BUG-NMI-00026, `984c32e`;
+    ROP-BUG-NMI-00027, `d4f7f61`)
+- Opus encoder:
+  - 120 ms VBR encode no longer caps each CELT sub-frame one byte below C.
+    (ROP-BUG-NMI-00010, `98652ec`)
+  - `frame_size` above 120 ms is accepted with an expert frame duration.
+    (ROP-BUG-NMI-00030, `d08833a`)
+  - `get_in_dtx` follows C's `OPUS_GET_IN_DTX`. (ROP-BUG-NMI-00009, `ed7cbb6`)
+  - DRED activity tracking is stamped whether or not DRED is on.
+    (ROP-BUG-NMI-00034, `e3f2d74`)
+- CELT:
+  - The decoder reports range-decoder errors and overruns as C does, and
+    `set_start_band` rejects `nb_ebands`. (ROP-BUG-NMI-00020, `8805da2`;
+    ROP-BUG-NMI-00019, `5836ad1`)
+  - The encoder sizes its range coder from `nb_compressed_bytes`.
+    (ROP-BUG-NMI-00018, `3573343`)
+  - `celt_exp2` truncates like C, fixing hybrid high-band gain at high CELT
+    rates. (ROP-BUG-NMI-00011, `196dedd`)
+  - Hybrid decode conceals when redundancy leaves CELT one byte or less.
+    (ROP-BUG-NMI-00017, `ce24ef5`)
+  - `vq::alg_quant` panics on `n > 176` instead of writing past its stack
+    arrays. (ROP-BUG-NMI-00003, partial, `5b89388`)
+- SILK:
+  - Stereo decode of lost and FEC frames follows C's `has_side` rules, and
+    a stereo-to-mono switch resamples channel 1. (ROP-BUG-NMI-00013,
+    `da457ea`; ROP-BUG-NMI-00014, `0080021`)
+  - `silk_PLC_glue_frames` matches C. (ROP-BUG-NMI-00015, `69514ce`)
+  - LTP and PLC excitation adds wrap like C instead of overflowing on crafted
+    packets. (ROP-BUG-NMI-00016, `46a12f8`)
+  - The 10 ms pitch stage 3 lag limit and `silk_nlsf_encode`'s RD value
+    match C. (ROP-BUG-NMI-00031, `cf8dce8`; ROP-BUG-NMI-00032, `bb6f7dc`)
+- DNN:
+  - Malformed weight blobs are rejected instead of panicking.
+    (ROP-BUG-NMI-00005, `8a87400`)
+  - FARGAN no longer panics on a zero pitch period. (ROP-BUG-NMI-00006,
+    `43f535d`)
+  - DRED parse with a negative bound decodes no latents.
+    (ROP-BUG-NMI-00007, `471f7ce`)
+  - DNN resets clear LPCNet and PitchDNN analysis state.
+    (ROP-BUG-NMI-00004, `e54c127`)
+  - DEEP_PLC Burg cepstrum uses C's float precision. (ROP-BUG-NMI-00035,
+    `a93f92a`)
+
 ## [0.13.0] - 2026-12-18
 
 First crates.io publish since `0.12.18` (2026-05-11). Theme: hardening the
@@ -422,6 +502,8 @@ These changes don't affect the published API but materially change what
   `publish = false` crate hosting the C reference FFI build, integration
   binaries, and tooling. (`fa031ab`)
 
+[0.13.1]: https://github.com/0x4D44/ropus/releases/tag/v0.13.1
+[0.13.0]: https://github.com/0x4D44/ropus/releases/tag/v0.13.0
 [0.12.18]: https://github.com/0x4D44/ropus/releases/tag/v0.12.18
 [0.12.0]: https://github.com/0x4D44/ropus/releases/tag/v0.12.0
 [0.11.1]: https://github.com/0x4D44/ropus/releases/tag/v0.11.1
