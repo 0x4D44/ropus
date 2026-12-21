@@ -2302,8 +2302,12 @@ fn celt_encode_core(
 
     let mut nb_compressed_bytes = nb_compressed_bytes.min(MAX_PACKET_BYTES);
 
-    // Determine frame size and LM
-    let frame_size = frame_size * st.upsample;
+    // Determine frame size and LM. `pcm` holds `frame_size` samples per
+    // channel at the input rate; the codec runs at `frame_size * upsample`.
+    let pcm_samples = crate::opus::checked_sample_count(frame_size, cc);
+    let Some(frame_size) = frame_size.checked_mul(st.upsample) else {
+        return OPUS_BAD_ARG;
+    };
     let mut lm = -1i32;
     for l in 0..=mode.max_lm {
         if mode.short_mdct_size << l == frame_size {
@@ -2312,6 +2316,9 @@ fn celt_encode_core(
         }
     }
     if lm < 0 {
+        return OPUS_BAD_ARG;
+    }
+    if pcm_samples.is_none_or(|needed| pcm.len() < needed) {
         return OPUS_BAD_ARG;
     }
 
@@ -3590,6 +3597,29 @@ impl CeltEncoder {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    // ROP-BUG-NMI-00036: entry lengths are validated, not trusted.
+    #[test]
+    fn encode_with_ec_short_pcm_is_bad_arg() {
+        let mut enc = CeltEncoder::new(48000, 1).unwrap();
+        let pcm = [0i16; 100]; // a 960-sample frame needs 960
+        let mut compressed = [0u8; 200];
+        let ret = celt_encode_with_ec(&mut enc, &pcm, 960, &mut compressed, 200, None);
+        assert_eq!(ret, OPUS_BAD_ARG);
+    }
+
+    #[test]
+    fn encode_with_ec_overflowing_frame_size_is_bad_arg() {
+        // At 8 kHz upsample is 6. This frame_size wraps to 960 when
+        // multiplied unchecked, which used to pass the LM search.
+        let mut enc = CeltEncoder::new(8000, 1).unwrap();
+        let pcm = [0i16; 160];
+        let mut compressed = [0u8; 200];
+        let frame_size = i32::MIN + 160;
+        assert_eq!(frame_size.wrapping_mul(6), 960);
+        let ret = celt_encode_with_ec(&mut enc, &pcm, frame_size, &mut compressed, 200, None);
+        assert_eq!(ret, OPUS_BAD_ARG);
+    }
 
     #[test]
     fn test_encoder_creation() {

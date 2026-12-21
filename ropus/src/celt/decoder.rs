@@ -1513,7 +1513,14 @@ impl CeltDecoder {
         let c_stream = self.stream_channels;
 
         // Scale frame_size by downsample (internal decode always at native rate)
-        let frame_size_native = frame_size * self.downsample;
+        let Some(frame_size_native) = frame_size.checked_mul(self.downsample) else {
+            return Err(-1); // OPUS_BAD_ARG
+        };
+        // `pcm` must hold `frame_size` samples per output channel.
+        if crate::opus::checked_sample_count(frame_size, cc).is_none_or(|needed| pcm.len() < needed)
+        {
+            return Err(-1); // OPUS_BAD_ARG
+        }
 
         // Determine LM from frame_size_native
         let mut lm = -1i32;
@@ -2205,6 +2212,27 @@ impl CeltDecoder {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    // ROP-BUG-NMI-00036: entry lengths are validated, not trusted.
+    #[test]
+    fn decode_with_ec_short_pcm_is_bad_arg() {
+        let mut dec = CeltDecoder::new(48000, 1).unwrap();
+        let mut pcm = vec![0i16; 100]; // a 960-sample frame needs 960
+        let ret = dec.decode_with_ec(None, &mut pcm, 960, None, false, plc_arg());
+        assert_eq!(ret, Err(-1));
+    }
+
+    #[test]
+    fn decode_with_ec_overflowing_frame_size_is_bad_arg() {
+        // At 8 kHz downsample is 6. This frame_size wraps to 960 when
+        // multiplied unchecked, which used to pass the LM search.
+        let mut dec = CeltDecoder::new(8000, 1).unwrap();
+        let mut pcm = vec![0i16; 160];
+        let frame_size = i32::MIN + 160;
+        assert_eq!(frame_size.wrapping_mul(6), 960);
+        let ret = dec.decode_with_ec(None, &mut pcm, frame_size, None, false, plc_arg());
+        assert_eq!(ret, Err(-1));
+    }
 
     fn plc_arg<'a>() -> DnnPlcArg<'a> {
         None
