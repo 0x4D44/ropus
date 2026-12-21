@@ -4,6 +4,41 @@ All notable changes to the `ropus` crate are documented here. The format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this
 crate aims to follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.14.0] - 2026-12-21
+
+Narrows the public API to what is meant to be used, and makes the codec
+internals sound against misuse. No codec output changes.
+
+### Changed (breaking)
+
+- The codec internals are now private to the crate: `ropus::celt`,
+  `ropus::silk`, `ropus::dnn`, `ropus::types`, `ropus::opus::analysis`
+  and `ropus::allocation`. The public API is the crate-root re-exports and
+  `ropus::opus::{decoder, encoder, multistream, repacketizer, extensions,
+  soft_clip, dred}`. The six crates.io dependents use only these.
+- Removed the debug accessors `OpusDecoder::debug_silk_dec`,
+  `OpusEncoder::silk_encoder` and `OpusEncoder::get_silk_state`.
+- A new `unstable-internals` feature restores the old visibility for this
+  repository's own harness and C ABI crates. It is unsupported and carries no
+  semver guarantee. If you relied on an internal path, open an issue saying
+  what you need.
+
+### Added
+
+- `ropus::opus::dred::OpusDred` and `ropus::BitrateRangeError` are
+  re-exported; both already appeared in public signatures but could not be
+  named.
+
+### Fixed
+
+- Every internal function that uses unchecked indexing now asserts its
+  buffer preconditions at entry, so no safe call, even with
+  `unstable-internals`, can read or write out of bounds.
+  (ROP-BUG-NMI-00003)
+- The CELT encode and decode entry points return `OPUS_BAD_ARG` for a short
+  `pcm` buffer or an overflowing frame size instead of panicking.
+  (ROP-BUG-NMI-00036)
+
 ## [0.13.1] - 2026-12-21
 
 A C-parity and soundness release from a full code review against the C
@@ -502,6 +537,7 @@ These changes don't affect the published API but materially change what
   `publish = false` crate hosting the C reference FFI build, integration
   binaries, and tooling. (`fa031ab`)
 
+[0.14.0]: https://github.com/0x4D44/ropus/releases/tag/v0.14.0
 [0.13.1]: https://github.com/0x4D44/ropus/releases/tag/v0.13.1
 [0.13.0]: https://github.com/0x4D44/ropus/releases/tag/v0.13.0
 [0.12.18]: https://github.com/0x4D44/ropus/releases/tag/v0.12.18
