@@ -1,26 +1,25 @@
 # ROP-BUG-NMI-00002 — Trunk red: Rust decode rejects oversized frame_size; libopus conformance tests abort
 
-- **State:** Fixed
+- **State:** Closed
 - **Priority:** Must
 - **Severity:** High
 - **Area:** opus/decoder
 - **Raised:** 2026-12-18T19:24:31Z
 - **Discovery source:** Agent
-- **Owner:** deltic:manual
-- **Owner role:** verify
-- **Owner run:** verify-20261222T105420Z-908bd988
-- **Owner host:** NMI
-- **Owner branch:** task/bug-ROP-BUG-NMI-00002-run-verify-20261222T105420Z-908bd988
-- **Owner base:** f478670e4b77c59222617bc3204cf8aaf2209c39
-- **Owner fingerprint:** sha256:404e5f6c041af43725f470ed15ba276d141b853b704d2154b9206d81717241c6
-- **Owner since:** 2026-12-22T10:54:20Z
-- **Owner until:** 2026-12-22T14:54:20Z
-- **Owner session:** NMI/12584cbd-6407-4f5f-99c3-ee3a40a2935c (run verify-20261222T105420Z-908bd988)
+- **Owner:** -
+- **Owner role:** -
+- **Owner run:** -
+- **Owner host:** -
+- **Owner branch:** -
+- **Owner base:** -
+- **Owner fingerprint:** -
+- **Owner since:** -
+- **Owner until:** -
 - **Verify retry after:** -
 - **Held branch:** -
 - **Legacy fixed run:** -
 - **Attempts:** fix=0, doubt=0, indeterminate=0
-- **State history:** Open (2026-12-18T19:24:31Z, raised via `deltic bugs new --land` model=claude-opus-5-5) -> Fixed (2026-12-19T07:04:26Z, deltic:auto role=fix run=fix-20261219T070417Z-e0b09d87 branch=task/bug-ROP-BUG-NMI-00002-run-fix-20261219T070417Z-e0b09d87 code=df76a46 gate=manual)
+- **State history:** Open (2026-12-18T19:24:31Z, raised via `deltic bugs new --land` model=claude-opus-5-5) -> Fixed (2026-12-19T07:04:26Z, deltic:auto role=fix run=fix-20261219T070417Z-e0b09d87 branch=task/bug-ROP-BUG-NMI-00002-run-fix-20261219T070417Z-e0b09d87 code=df76a46 gate=manual) -> Closed (2026-12-22T11:16:03Z, deltic:manual role=verify run=verify-20261222T105420Z-908bd988 verified_fix_run=fix-20261219T070417Z-e0b09d87 verdict=close)
 
 ## Observation
 
@@ -52,5 +51,9 @@ Two causes, two fixes, both on origin/main:
 - df76a46 Size C ABI extension parse output for repeated extensions (cause: 177fb54 capped parse output at payload byte count; repeat indicators give up to len*nb_frames records). Regression: capi parse_returns_more_extensions_than_payload_bytes and parse_ext_returns_more_extensions_than_payload_bytes, observed failing with -2 before the fix.
 Clippy 1.100 lints fixed alongside in 65b1f72 and 6094db0.
 Evidence on the branch tip before landing: libopus conformance decode/encode/extensions and 24/24 IETF vectors pass; c_ref_differential_param_grid 18/18; cargo test --workspace (excl. conformance) 2724 passed, 0 failed; clippy -D warnings green. Released as ropus 0.13.0 (tag v0.13.0).
+
+### Verification summary (2026-12-22T11:16:03Z, deltic:manual run=verify-20261222T105420Z-908bd988 verified_fix_run=fix-20261219T070417Z-e0b09d87 verdict=close)
+
+Verifier note: Manual verify: Verified at origin/main 787644c. ropus test_decode_accepts_frame_size_above_120ms_like_c ok; opus::decoder::tests 159/159. capi more_extensions_than_payload_bytes 2/2 ok. MUT1 (151eb2a: restored max_frame_size cap in validate_frame_size) -> test_decode_accepts_frame_size_above_120ms_like_c FAILED decoder.rs:2533 Err(-1) vs Ok(320). MUT2a (df76a46: parse cap back to .min(slice.len())) -> parse_returns_more_extensions_than_payload_bytes FAILED -2 vs 0. MUT2b (same in parse_ext) -> parse_ext_returns_more_extensions_than_payload_bytes FAILED -2 vs 0. All reverted; diff empty; green. Conformance release --test-threads=1: decode 1/1, encode 1/1, extensions 1/1 (580s) ok. harness c_ref_differential_param_grid 20/20 ok.
 
 ## Notes
