@@ -1,26 +1,25 @@
 # ROP-BUG-NMI-00036 — Public celt_encode_with_ec panics on short pcm; frame_size*upsample unchecked
 
-- **State:** Open
+- **State:** Fixed
 - **Priority:** Could
 - **Severity:** Low
 - **Area:** celt/encoder
 - **Raised:** 2026-12-20T22:46:45Z
 - **Discovery source:** Agent
-- **Owner:** deltic:manual
-- **Owner role:** fix
-- **Owner run:** fix-20261222T015814Z-cc0918de
-- **Owner host:** NMI
-- **Owner branch:** task/bug-ROP-BUG-NMI-00036-run-fix-20261222T015814Z-cc0918de
-- **Owner base:** ef06a9ba66fa92ebe9a422da2cf11aade3072ba2
+- **Owner:** -
+- **Owner role:** -
+- **Owner run:** -
+- **Owner host:** -
+- **Owner branch:** -
+- **Owner base:** -
 - **Owner fingerprint:** -
-- **Owner since:** 2026-12-22T01:58:14Z
-- **Owner until:** 2026-12-22T05:58:14Z
-- **Owner session:** NMI/12584cbd-6407-4f5f-99c3-ee3a40a2935c (run fix-20261222T015814Z-cc0918de)
+- **Owner since:** -
+- **Owner until:** -
 - **Verify retry after:** -
 - **Held branch:** -
 - **Legacy fixed run:** -
 - **Attempts:** fix=0, doubt=0, indeterminate=0
-- **State history:** Open (2026-12-20T22:46:45Z, raised via `deltic bugs new --land`)
+- **State history:** Open (2026-12-20T22:46:45Z, raised via `deltic bugs new --land`) -> Fixed (2026-12-22T01:58:37Z, deltic:auto role=fix run=fix-20261222T015814Z-cc0918de branch=task/bug-ROP-BUG-NMI-00036-run-fix-20261222T015814Z-cc0918de code=dd86ebf gate=manual)
 
 ## Observation
 
@@ -37,6 +36,25 @@ Evidence fingerprint: `manual:v1:public-celt-encode-with-ec-panics-on-short-pcm-
 
 ## Fix
 
-<unfixed — raised only>
+
+celt_encode_with_ec and CeltDecoder::decode_with_ec trusted their
+callers: `frame_size * upsample` (and `* downsample`) was an unchecked
+multiply, and a short `pcm` panicked on a slice or index deep in the
+frame. Both now use checked arithmetic and return OPUS_BAD_ARG (the
+decoder's Err(-1)) for an overflowing frame size or a `pcm` shorter than
+frame_size samples per channel. Valid calls take the same path as before.
+
+Regression tests (ropus unit tests, feature off):
+- encode_with_ec_short_pcm_is_bad_arg: before, panicked at the pcm slice
+  (celt/encoder.rs, silence detection).
+- encode_with_ec_overflowing_frame_size_is_bad_arg: at 8 kHz,
+  frame_size = i32::MIN + 160 wraps to 960; before, it encoded a frame and
+  returned 200.
+- decode_with_ec_short_pcm_is_bad_arg: before, panicked indexing pcm in
+  deemphasis.
+- decode_with_ec_overflowing_frame_size_is_bad_arg: before, it decoded
+  and returned Ok(-2147483488).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 
 ## Notes
