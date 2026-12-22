@@ -1,26 +1,25 @@
 # ROP-BUG-NMI-00036 — Public celt_encode_with_ec panics on short pcm; frame_size*upsample unchecked
 
-- **State:** Fixed
+- **State:** Closed
 - **Priority:** Could
 - **Severity:** Low
 - **Area:** celt/encoder
 - **Raised:** 2026-12-20T22:46:45Z
 - **Discovery source:** Agent
-- **Owner:** deltic:manual
-- **Owner role:** verify
-- **Owner run:** verify-20261222T105613Z-896973e4
-- **Owner host:** NMI
-- **Owner branch:** task/bug-ROP-BUG-NMI-00036-run-verify-20261222T105613Z-896973e4
-- **Owner base:** 787644c382922183c3e258515a1b47aebb5bc65d
-- **Owner fingerprint:** sha256:de426cb681f902d471fdf94fd0c104e3bf7ce038ad3b70480932da16231365a9
-- **Owner since:** 2026-12-22T10:56:13Z
-- **Owner until:** 2026-12-22T14:56:13Z
-- **Owner session:** NMI/12584cbd-6407-4f5f-99c3-ee3a40a2935c (run verify-20261222T105613Z-896973e4)
+- **Owner:** -
+- **Owner role:** -
+- **Owner run:** -
+- **Owner host:** -
+- **Owner branch:** -
+- **Owner base:** -
+- **Owner fingerprint:** -
+- **Owner since:** -
+- **Owner until:** -
 - **Verify retry after:** -
 - **Held branch:** -
 - **Legacy fixed run:** -
 - **Attempts:** fix=0, doubt=0, indeterminate=0
-- **State history:** Open (2026-12-20T22:46:45Z, raised via `deltic bugs new --land`) -> Fixed (2026-12-22T01:58:37Z, deltic:auto role=fix run=fix-20261222T015814Z-cc0918de branch=task/bug-ROP-BUG-NMI-00036-run-fix-20261222T015814Z-cc0918de code=dd86ebf gate=manual)
+- **State history:** Open (2026-12-20T22:46:45Z, raised via `deltic bugs new --land`) -> Fixed (2026-12-22T01:58:37Z, deltic:auto role=fix run=fix-20261222T015814Z-cc0918de branch=task/bug-ROP-BUG-NMI-00036-run-fix-20261222T015814Z-cc0918de code=dd86ebf gate=manual) -> Closed (2026-12-22T10:59:41Z, deltic:manual role=verify run=verify-20261222T105613Z-896973e4 verified_fix_run=fix-20261222T015814Z-cc0918de verdict=close)
 
 ## Observation
 
@@ -57,5 +56,9 @@ Regression tests (ropus unit tests, feature off):
   and returned Ok(-2147483488).
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+### Verification summary (2026-12-22T10:59:41Z, deltic:manual run=verify-20261222T105613Z-896973e4 verified_fix_run=fix-20261222T015814Z-cc0918de verdict=close)
+
+Verifier note: Manual verify: Verified on origin/main 787644c (dd86ebf in history). cargo test -p ropus --lib _is_bad_arg: 4 target tests green; celt:: 612 passed. Hand-reversed mutants, each rebuilt (enc+dec): A=pcm-len check off: short_pcm x2 FAIL (OOB panic encoder.rs:2382, decoder.rs:350), overflow x2 pass. B=checked_mul->wrapping_mul or original unchecked *: all 4 pass = RESIDUAL (overflow tests do not isolate checked_mul: pcm check also rejects the negative wrapped frame_size; dev profile overflow-checks=false). A+B: all 4 FAIL, overflow tests on assertion (enc 200 vs -1; dec Ok(-2147483488) vs Err(-1)). Fix restored, diff empty, green. Conformance not run (no reference/ in main clone, not needed).
 
 ## Notes
