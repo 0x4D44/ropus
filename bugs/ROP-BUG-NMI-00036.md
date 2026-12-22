@@ -6,15 +6,16 @@
 - **Area:** celt/encoder
 - **Raised:** 2026-12-20T22:46:45Z
 - **Discovery source:** Agent
-- **Owner:** -
-- **Owner role:** -
-- **Owner run:** -
-- **Owner host:** -
-- **Owner branch:** -
-- **Owner base:** -
-- **Owner fingerprint:** -
-- **Owner since:** -
-- **Owner until:** -
+- **Owner:** deltic:manual
+- **Owner role:** verify
+- **Owner run:** verify-20261222T105613Z-896973e4
+- **Owner host:** NMI
+- **Owner branch:** task/bug-ROP-BUG-NMI-00036-run-verify-20261222T105613Z-896973e4
+- **Owner base:** 787644c382922183c3e258515a1b47aebb5bc65d
+- **Owner fingerprint:** sha256:de426cb681f902d471fdf94fd0c104e3bf7ce038ad3b70480932da16231365a9
+- **Owner since:** 2026-12-22T10:56:13Z
+- **Owner until:** 2026-12-22T14:56:13Z
+- **Owner session:** NMI/12584cbd-6407-4f5f-99c3-ee3a40a2935c (run verify-20261222T105613Z-896973e4)
 - **Verify retry after:** -
 - **Held branch:** -
 - **Legacy fixed run:** -
