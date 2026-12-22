@@ -1,26 +1,25 @@
 # ROP-BUG-NMI-00003 — Public celt::vq::alg_quant writes past fixed 176-element stack arrays via get_unchecked when n > 176
 
-- **State:** Open
+- **State:** Fixed
 - **Priority:** Should
 - **Severity:** Medium
 - **Area:** celt/vq
 - **Raised:** 2026-12-20T12:49:23Z
 - **Discovery source:** Agent
-- **Owner:** deltic:manual
-- **Owner role:** fix
-- **Owner run:** fix-20261222T015719Z-57c8117f
-- **Owner host:** NMI
-- **Owner branch:** task/bug-ROP-BUG-NMI-00003-run-fix-20261222T015719Z-57c8117f
-- **Owner base:** 3d688658ca092ed6872dcdec1073a062bae1b40c
+- **Owner:** -
+- **Owner role:** -
+- **Owner run:** -
+- **Owner host:** -
+- **Owner branch:** -
+- **Owner base:** -
 - **Owner fingerprint:** -
-- **Owner since:** 2026-12-22T01:57:19Z
-- **Owner until:** 2026-12-22T05:57:19Z
-- **Owner session:** NMI/12584cbd-6407-4f5f-99c3-ee3a40a2935c (run fix-20261222T015719Z-57c8117f)
+- **Owner since:** -
+- **Owner until:** -
 - **Verify retry after:** -
 - **Held branch:** -
 - **Legacy fixed run:** -
 - **Attempts:** fix=0, doubt=0, indeterminate=0
-- **State history:** Open (2026-12-20T12:49:23Z, raised via `deltic bugs new --land` model=claude-opus-5-5@medium)
+- **State history:** Open (2026-12-20T12:49:23Z, raised via `deltic bugs new --land` model=claude-opus-5-5@medium) -> Fixed (2026-12-22T01:58:01Z, deltic:auto role=fix run=fix-20261222T015719Z-57c8117f branch=task/bug-ROP-BUG-NMI-00003-run-fix-20261222T015719Z-57c8117f code=88677ba gate=manual)
 
 ## Observation
 
@@ -37,7 +36,62 @@ Evidence fingerprint: `manual:v1:public-celt-vq-alg-quant-writes-past-fixed-176-
 
 ## Fix
 
-<unfixed — raised only>
+
+HLD step 5: every function that holds unchecked indexing (uc!, uc_set!,
+uc_mut!, get_unchecked) now asserts its own length and bound
+preconditions once at entry, outside any loop. With unstable-internals on,
+the internals can panic on bad input but can no longer read or write out
+of bounds. Most of these were debug_assert! before, so release builds had
+no check at all.
+
+Asserts added (function: precondition):
+- celt/fft.rs fft_downshift: x.len() >= n
+- celt/fft.rs kf_bfly2: fout.len() >= 8 * n
+- celt/fft.rs kf_bfly4: fout.len() >= 4 * n (m == 1), else
+  fout covers (n - 1) * mm + 4 * m and twiddles index 3 * (m - 1) * fstride
+- celt/fft.rs kf_bfly3: same, radix 3
+- celt/fft.rs kf_bfly5: same, radix 5
+  (shared helper assert_bfly_bounds)
+- celt/fft.rs opus_fft: fin, fout and bitrev hold nfft
+- celt/fft.rs opus_ifft: fin, fout and bitrev hold nfft
+- celt/simd.rs xcorr_kernel_simd: x.len() >= len, y.len() >= len + 3
+- celt/simd.rs denormalise_band_simd: x and out hold len
+- celt/simd.rs mdct_window_simd: output and window hold overlap
+- celt/vq.rs exp_rotation1: x.len() >= len
+- celt/vq.rs normalise_residual: iy and x hold n
+- celt/vq.rs extract_collapse_mask: iy.len() >= b * n0
+- celt/vq.rs op_pvq_search: 1 <= n <= 176, x and iy hold n
+- silk/common.rs silk_lpc_analysis_filter: d >= 1, s holds len,
+  a_q12 holds d
+- silk/encoder.rs silk_noise_shape_quantizer: length <= 80,
+  predict order <= 16 and covered by a_q12, 1 <= shaping order <= 24 and
+  covered by ar_shp_q13
+- silk/encoder.rs silk_warped_autocorrelation: input holds length,
+  order even and <= 24
+- silk/encoder.rs silk_corr_matrix: order >= 1, x holds l + order - 1
+- silk/encoder.rs silk_corr_vector: t holds l, x holds l + order - 1
+- silk/encoder.rs silk_burg_modified: d <= subfr_length,
+  x holds subfr_length * nb_subfr
+- celt/pitch.rs celt_pitch_xcorr: max_pitch > 0, x holds len, xcorr holds
+  max_pitch, y holds len + max_pitch - 1 (doc comment said len +
+  max_pitch, one more than the code reads; corrected)
+- celt/lpc.rs celt_autocorr: lag <= n
+
+Unchanged: celt/simd.rs celt_maxabs32_simd (its bounds come from
+x.len(), so it has no precondition), and celt/mdct.rs clt_mdct_backward
+(already asserts its buffers and pins the FFT state to the static tables).
+opus_fft and opus_ifft trust bitrev entries: KissFftState values only come
+from the static tables (opus_fft is pub(crate); opus_ifft is unsafe fn).
+
+Regression tests: harness/tests/internal_entry_asserts.rs, one
+should_panic test per entry point named in the bug (pitch_downsample with
+len < 4, xcorr_kernel, celt_pitch_xcorr, alg_unquant with a short x),
+each expecting the new assert's message. With the ropus/src change
+reverse-applied all four fail in a debug build: each panics only at the
+debug_assert that guards the unchecked read (absent in release, where the
+read goes out of bounds).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 
 ## Notes
 
