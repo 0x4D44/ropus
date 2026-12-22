@@ -6,15 +6,16 @@
 - **Area:** celt/vq
 - **Raised:** 2026-12-20T12:49:23Z
 - **Discovery source:** Agent
-- **Owner:** -
-- **Owner role:** -
-- **Owner run:** -
-- **Owner host:** -
-- **Owner branch:** -
-- **Owner base:** -
+- **Owner:** deltic:manual
+- **Owner role:** fix
+- **Owner run:** fix-20261222T015719Z-57c8117f
+- **Owner host:** NMI
+- **Owner branch:** task/bug-ROP-BUG-NMI-00003-run-fix-20261222T015719Z-57c8117f
+- **Owner base:** 3d688658ca092ed6872dcdec1073a062bae1b40c
 - **Owner fingerprint:** -
-- **Owner since:** -
-- **Owner until:** -
+- **Owner since:** 2026-12-22T01:57:19Z
+- **Owner until:** 2026-12-22T05:57:19Z
+- **Owner session:** NMI/12584cbd-6407-4f5f-99c3-ee3a40a2935c (run fix-20261222T015719Z-57c8117f)
 - **Verify retry after:** -
 - **Held branch:** -
 - **Legacy fixed run:** -
