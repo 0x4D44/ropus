@@ -1,26 +1,25 @@
 # ROP-BUG-NMI-00003 — Public celt::vq::alg_quant writes past fixed 176-element stack arrays via get_unchecked when n > 176
 
-- **State:** Fixed
+- **State:** Closed
 - **Priority:** Should
 - **Severity:** Medium
 - **Area:** celt/vq
 - **Raised:** 2026-12-20T12:49:23Z
 - **Discovery source:** Agent
-- **Owner:** deltic:manual
-- **Owner role:** verify
-- **Owner run:** verify-20261222T105631Z-a6c74a4b
-- **Owner host:** NMI
-- **Owner branch:** task/bug-ROP-BUG-NMI-00003-run-verify-20261222T105631Z-a6c74a4b
-- **Owner base:** 787644c382922183c3e258515a1b47aebb5bc65d
-- **Owner fingerprint:** sha256:300d0467dd59bee2100145a864fb16aaec0be10ba7213000ccfae8b28976dc6d
-- **Owner since:** 2026-12-22T10:56:31Z
-- **Owner until:** 2026-12-22T14:56:31Z
-- **Owner session:** NMI/12584cbd-6407-4f5f-99c3-ee3a40a2935c (run verify-20261222T105631Z-a6c74a4b)
+- **Owner:** -
+- **Owner role:** -
+- **Owner run:** -
+- **Owner host:** -
+- **Owner branch:** -
+- **Owner base:** -
+- **Owner fingerprint:** -
+- **Owner since:** -
+- **Owner until:** -
 - **Verify retry after:** -
 - **Held branch:** -
 - **Legacy fixed run:** -
 - **Attempts:** fix=0, doubt=0, indeterminate=0
-- **State history:** Open (2026-12-20T12:49:23Z, raised via `deltic bugs new --land` model=claude-opus-5-5@medium) -> Fixed (2026-12-22T01:58:01Z, deltic:auto role=fix run=fix-20261222T015719Z-57c8117f branch=task/bug-ROP-BUG-NMI-00003-run-fix-20261222T015719Z-57c8117f code=88677ba gate=manual)
+- **State history:** Open (2026-12-20T12:49:23Z, raised via `deltic bugs new --land` model=claude-opus-5-5@medium) -> Fixed (2026-12-22T01:58:01Z, deltic:auto role=fix run=fix-20261222T015719Z-57c8117f branch=task/bug-ROP-BUG-NMI-00003-run-fix-20261222T015719Z-57c8117f code=88677ba gate=manual) -> Closed (2026-12-22T11:03:51Z, deltic:manual role=verify run=verify-20261222T105631Z-a6c74a4b verified_fix_run=fix-20261222T015719Z-57c8117f verdict=close)
 
 ## Observation
 
@@ -93,6 +92,10 @@ debug_assert that guards the unchecked read (absent in release, where the
 read goes out of bounds).
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+### Verification summary (2026-12-22T11:03:51Z, deltic:manual run=verify-20261222T105631Z-a6c74a4b verified_fix_run=fix-20261222T015719Z-57c8117f verdict=close)
+
+Verifier note: Manual verify: Base origin/main eaf0f11 (fix 88677ba+5b89388). cargo test -p ropus: 1944+3+7 pass. harness --test internal_entry_asserts 4/4 pass; vq unit alg_quant_rejects_n_above_max_band_width pass; scratch original trigger alg_quant n=178 panics at assert (debug+release). Mutants, each caught on should_panic expected-text: M2 celt_autocorr lag<=n removed -> pitch_downsample_short_len; M3 xcorr_kernel_simd assert->debug_assert -> xcorr_kernel_short_y; M4 celt_pitch_xcorr assert->debug_assert -> celt_pitch_xcorr_short_y; M5 normalise_residual assert->debug_assert -> alg_unquant_short_x. M1c both alg_quant+op_pvq_search n<=176 asserts removed -> n=178 tests abort get_unchecked_mut vq.rs:278 (original UB). Removing only one still passes (layered). Entry asserts outside loops. Conformance not run.
 
 ## Notes
 
