@@ -1,26 +1,25 @@
 # ROP-BUG-NMI-00037 — SILK decoder reset and mode/stereo transitions reallocate state and panic if allocation fails
 
-- **State:** Open
+- **State:** Fixed
 - **Priority:** Should
 - **Severity:** Low
 - **Area:** silk/decoder
 - **Raised:** 2026-12-23T16:32:14Z
 - **Discovery source:** Agent
-- **Owner:** deltic:manual
-- **Owner role:** fix
-- **Owner run:** fix-20261223T163224Z-eff3f39d
-- **Owner host:** NMI
-- **Owner branch:** task/bug-ROP-BUG-NMI-00037-run-fix-20261223T163224Z-eff3f39d
-- **Owner base:** a4441360fb5c0767d5d4ae78785386861628fe3e
+- **Owner:** -
+- **Owner role:** -
+- **Owner run:** -
+- **Owner host:** -
+- **Owner branch:** -
+- **Owner base:** -
 - **Owner fingerprint:** -
-- **Owner since:** 2026-12-23T16:32:24Z
-- **Owner until:** 2026-12-23T20:32:24Z
-- **Owner session:** NMI/12584cbd-6407-4f5f-99c3-ee3a40a2935c (run fix-20261223T163224Z-eff3f39d)
+- **Owner since:** -
+- **Owner until:** -
 - **Verify retry after:** -
 - **Held branch:** -
 - **Legacy fixed run:** -
 - **Attempts:** fix=0, doubt=0, indeterminate=0
-- **State history:** Open (2026-12-23T16:32:14Z, raised via `deltic bugs new --land` model=claude-opus-5-6@medium)
+- **State history:** Open (2026-12-23T16:32:14Z, raised via `deltic bugs new --land` model=claude-opus-5-6@medium) -> Fixed (2026-12-23T16:44:46Z, deltic:auto role=fix run=fix-20261223T163224Z-eff3f39d branch=task/bug-ROP-BUG-NMI-00037-run-fix-20261223T163224Z-eff3f39d code=bcea5eb gate=manual)
 
 ## Observation
 
@@ -43,6 +42,19 @@ Evidence fingerprint: `manual:v1:silk-decoder-reset-and-mode-stereo-transitions-
 
 ## Fix
 
-<unfixed — raised only>
+
+OpusDecoder::reset, the CELT to SILK/hybrid switch and the SILK mono to
+stereo switch rebuilt state with an infallible constructor, so a live
+decoder panicked if the allocator was exhausted. C clears in place.
+
+Reuse the owned SILK buffers, and clear the neural PLC analysis and GRU
+states in place too: reset() hit the same failure there next.
+
+Regression tests fail before the fix with "SILK decoder state allocation
+failed". Reverting only the stereo site fails the transitions test.
+Decoded output is unchanged against main over 3600 mixed-mode frames.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Deltic-Lane-Tip: e9840ec9b44a51b39ac5d9e247fd147bc0e7f442
 
 ## Notes
