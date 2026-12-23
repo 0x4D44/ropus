@@ -4,6 +4,14 @@ All notable changes to the `ropus` crate are documented here. The format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this
 crate aims to follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+
+- `OpusDecoder::reset`, the switch from CELT to SILK or hybrid, and the switch
+  from mono to stereo SILK now clear the decoder's state in place. They used to
+  reallocate it, and panicked if the allocation failed.
+
 ## [0.14.0] - 2026-12-21
 
 Narrows the public API to what is meant to be used, and makes the codec

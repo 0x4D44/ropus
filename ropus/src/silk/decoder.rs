@@ -242,9 +242,24 @@ pub struct SilkDecoderState {
 impl SilkDecoderState {
     /// Fallibly allocate one channel's decoder state.
     pub fn try_new() -> Result<Self, ()> {
-        let exc_q14 = try_vec_with_len(MAX_FRAME_LENGTH, 0i32)?;
-        let out_buf = try_vec_with_len(MAX_FRAME_LENGTH + 2 * MAX_SUB_FRAME_LENGTH, 0i16)?;
+        Ok(Self::from_zeroed_buffers(
+            try_vec_with_len(MAX_FRAME_LENGTH, 0i32)?,
+            try_vec_with_len(MAX_FRAME_LENGTH + 2 * MAX_SUB_FRAME_LENGTH, 0i16)?,
+        ))
+    }
 
+    /// Return to the freshly constructed state, reusing the owned buffers.
+    /// Never allocates, so it cannot fail on a live decoder
+    /// (C: `silk_init_decoder`).
+    fn reinit(&mut self) {
+        let mut exc_q14 = std::mem::take(&mut self.exc_q14);
+        let mut out_buf = std::mem::take(&mut self.out_buf);
+        exc_q14.fill(0);
+        out_buf.fill(0);
+        *self = Self::from_zeroed_buffers(exc_q14, out_buf);
+    }
+
+    fn from_zeroed_buffers(exc_q14: Vec<i32>, out_buf: Vec<i16>) -> Self {
         let mut state = Self {
             prev_gain_q16: 65536, // Q16 1.0
             exc_q14,
@@ -281,10 +296,11 @@ impl SilkDecoderState {
         state.s_plc.prev_gain_q16 = [65536, 65536];
         state.s_plc.subfr_length = 20;
         state.s_plc.nb_subfr = 2;
-        Ok(state)
+        state
     }
 
     /// Allocate one channel's decoder state using the historical infallible API.
+    #[cfg(any(test, feature = "unstable-internals"))]
     pub fn new() -> Self {
         Self::try_new().expect("SILK decoder state allocation failed")
     }
@@ -333,8 +349,8 @@ impl SilkDecoder {
 
     pub fn init(&mut self) {
         self.s_stereo = StereoDecState::default();
-        self.channel_state[0] = SilkDecoderState::new();
-        self.channel_state[1] = SilkDecoderState::new();
+        self.channel_state[0].reinit();
+        self.channel_state[1].reinit();
         self.prev_decode_only_middle = false;
     }
 }
@@ -2510,7 +2526,7 @@ pub fn silk_decode(
 
     // Mono→stereo transition (C: dec_API.c line 177)
     if n_channels_internal > decoder.n_channels_internal {
-        decoder.channel_state[1] = SilkDecoderState::new();
+        decoder.channel_state[1].reinit();
     }
 
     // Stash the "previous" channel-count values because the stereo-reset

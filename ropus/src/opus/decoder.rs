@@ -2550,6 +2550,94 @@ mod tests {
         );
     }
 
+    // ROP-BUG-NMI-00037: like C, resetting decoder state reuses its own
+    // buffers, so a live decoder cannot fail on it when memory runs out.
+    fn without_allocations<T>(f: impl FnOnce() -> T) -> T {
+        crate::allocation::test_support::fail_after(0);
+        let result = f();
+        crate::allocation::test_support::clear_failpoint();
+        result
+    }
+
+    #[test]
+    fn test_reset_does_not_reallocate_decoder_state() {
+        use crate::opus::encoder::OPUS_APPLICATION_VOIP;
+        let packets = encode_packets(
+            16000,
+            2,
+            OPUS_APPLICATION_VOIP,
+            Some(MODE_SILK_ONLY),
+            None,
+            Some(40000),
+            320,
+            4,
+        );
+        let decode_all = |dec: &mut OpusDecoder| {
+            let mut out = Vec::new();
+            for packet in &packets {
+                let mut pcm = vec![0i16; 640];
+                assert_eq!(dec.decode(Some(packet), &mut pcm, 320, false), Ok(320));
+                out.extend(pcm);
+            }
+            out
+        };
+        let mut dec = OpusDecoder::new(16000, 2).unwrap();
+        let fresh = decode_all(&mut dec);
+        assert!(fresh.iter().any(|&s| s != 0));
+
+        without_allocations(|| dec.reset());
+        assert_eq!(decode_all(&mut dec), fresh);
+        without_allocations(|| dec.ms_reset());
+        assert_eq!(decode_all(&mut dec), fresh);
+    }
+
+    #[test]
+    fn test_silk_transitions_do_not_reallocate_silk_state() {
+        use crate::opus::encoder::{OPUS_APPLICATION_AUDIO, OPUS_APPLICATION_VOIP};
+        let celt = encode_packets(
+            16000,
+            1,
+            OPUS_APPLICATION_AUDIO,
+            Some(MODE_CELT_ONLY),
+            None,
+            Some(40000),
+            320,
+            1,
+        );
+        let mono = encode_packets(
+            16000,
+            1,
+            OPUS_APPLICATION_VOIP,
+            Some(MODE_SILK_ONLY),
+            None,
+            Some(40000),
+            320,
+            1,
+        );
+        let stereo = encode_packets(
+            16000,
+            2,
+            OPUS_APPLICATION_VOIP,
+            Some(MODE_SILK_ONLY),
+            None,
+            Some(40000),
+            320,
+            1,
+        );
+        let mut dec = OpusDecoder::new(16000, 2).unwrap();
+        let mut pcm = vec![0i16; 640];
+        // CELT -> SILK, then SILK mono -> stereo.
+        for (packet, mode, channels) in [
+            (&celt[0], MODE_CELT_ONLY, 1),
+            (&mono[0], MODE_SILK_ONLY, 1),
+            (&stereo[0], MODE_SILK_ONLY, 2),
+        ] {
+            let decoded = without_allocations(|| dec.decode(Some(packet), &mut pcm, 320, false));
+            assert_eq!(decoded, Ok(320));
+            assert_eq!((dec.mode, dec.stream_channels), (mode, channels));
+        }
+    }
+
     #[test]
     fn test_decode24_temporary_allocation_is_fallible() {
         let mut dec24 = OpusDecoder::new(48000, 1).unwrap();

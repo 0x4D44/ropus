@@ -1230,6 +1230,12 @@ impl PLCNetState {
             gru2_state: try_vec_with_len(PLC_GRU2_STATE_SIZE, 0.0)?,
         })
     }
+
+    /// Zero the GRU states in place.
+    fn reset(&mut self) {
+        self.gru1_state.fill(0.0);
+        self.gru2_state.fill(0.0);
+    }
 }
 
 /// PLC GRU state dimensions — match `reference/dnn/plc_data.h:18,22`.
@@ -1697,6 +1703,7 @@ impl LPCNetEncState {
         })
     }
 
+    #[cfg(any(test, feature = "unstable-internals"))]
     pub fn new() -> Self {
         Self::try_new().expect("LPCNet encoder state allocation failed")
     }
@@ -1708,10 +1715,46 @@ impl LPCNetEncState {
     /// C `lpcnet_encoder_init` on a live state: zero all analysis state and
     /// the PitchDNN memories, keeping the loaded PitchDNN model.
     pub fn reset(&mut self) {
-        let mut pitchdnn = std::mem::take(&mut self.pitchdnn);
+        // Clears in place: allocating here could fail on a live decoder.
+        // The full destructuring makes a new field a compile error.
+        let Self {
+            pitchdnn,
+            analysis_mem,
+            mem_preemph,
+            prev_if,
+            if_features,
+            xcorr_features,
+            dnn_pitch,
+            pitch_mem,
+            pitch_filt,
+            exc_buf,
+            lp_buf,
+            lp_mem,
+            lpc,
+            features,
+            #[cfg(feature = "unstable-internals")]
+            sig_mem,
+            #[cfg(feature = "unstable-internals")]
+            burg_cepstrum,
+        } = self;
         pitchdnn.reset_state();
-        *self = Self::new();
-        self.pitchdnn = pitchdnn;
+        analysis_mem.fill(0.0);
+        *mem_preemph = 0.0;
+        prev_if.fill(Cpx::default());
+        if_features.fill(0.0);
+        xcorr_features.fill(0.0);
+        *dnn_pitch = 0.0;
+        pitch_mem.fill(0.0);
+        *pitch_filt = 0.0;
+        exc_buf.fill(0.0);
+        lp_buf.fill(0.0);
+        lp_mem.fill(0.0);
+        lpc.fill(0.0);
+        features.fill(0.0);
+        #[cfg(feature = "unstable-internals")]
+        sig_mem.fill(0.0);
+        #[cfg(feature = "unstable-internals")]
+        burg_cepstrum.fill(0.0);
     }
 
     pub fn load_model(&mut self, data: &[u8]) -> i32 {
@@ -2385,8 +2428,10 @@ impl LPCNetPLCState {
         for fec_row in self.fec.iter_mut() {
             fec_row.fill(0.0);
         }
-        self.plc_net = PLCNetState::default();
-        self.plc_bak = [PLCNetState::default(), PLCNetState::default()];
+        self.plc_net.reset();
+        for bak in &mut self.plc_bak {
+            bak.reset();
+        }
     }
 
     /// Parse the weight blob and populate every sub-model required for

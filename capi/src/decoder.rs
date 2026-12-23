@@ -10,13 +10,10 @@
 //!
 //! Our Rust `OpusDecoder` does NOT satisfy "contains no pointers": it holds
 //! `Vec<_>` fields (inside `SilkDecoderState` and `CeltDecoder`) which are
-//! fat pointers. Byte-copying these aliases the backing allocations; when the
-//! decoder later transitions modes (opus/decoder.rs line 678: `if self.prev_mode
-//! == MODE_CELT_ONLY { self.silk_dec.init() }`), the assigned `channel_state[i]
-//! = SilkDecoderState::new()` drops the old Vecs and allocates new ones. The
-//! other alias then has dangling pointers into freed heap — the next decode or
-//! reset through it double-frees or corrupts the heap, which surfaces on MSVC
-//! as `STATUS_HEAP_CORRUPTION (0xC0000374)`.
+//! fat pointers. Byte-copying these aliases the backing allocations; when one
+//! alias frees or reallocates a Vec, the other has dangling pointers into freed
+//! heap — the next decode or reset through it double-frees or corrupts the
+//! heap, which surfaces on MSVC as `STATUS_HEAP_CORRUPTION (0xC0000374)`.
 //!
 //! The capi shim therefore hands out an `OpusDecoderHandle`, a POD wrapper
 //! sized exactly the same as `OpusDecoder`. The 8-byte preamble tags the block
