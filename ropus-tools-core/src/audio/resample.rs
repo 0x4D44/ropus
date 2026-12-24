@@ -61,62 +61,33 @@ pub fn resample(
 
     let mut resampler = SincFixedIn::<f32>::new(ratio, 2.0, params, chunk, channels)
         .map_err(|e| anyhow!("rubato construction failed: {e}"))?;
-    // SincFixedIn warms up by emitting `output_delay()` frames of leading
-    // silence before any real output. We must skip those frames or the
-    // decoded WAV starts with a click/shifted silence.
-    let resampler_delay = resampler.output_delay();
-
-    // Pad each channel so the *output* covers the warm-up plus the target
-    // length. Without this, a single 20 ms Opus frame (960 in) resampled
-    // 48→44.1 can have its entire 882-frame target swallowed by the
-    // warm-up delay, leaving zero real output. We over-pad by `resampler_delay
-    // / ratio` input frames (silence) so the resampler has enough lead-in to
-    // emit the full target. Then round up to a chunk multiple so `process`
-    // never sees a short final block.
-    let warmup_in = (resampler_delay as f64 / ratio).ceil() as usize;
-    let needed_in = frames_in + warmup_in;
-    let rem = needed_in % chunk;
-    let total_in = if rem == 0 {
-        needed_in
-    } else {
-        needed_in + (chunk - rem)
-    };
-    let pad = total_in - frames_in;
-    if pad > 0 {
-        for ch in &mut planar {
-            ch.extend(std::iter::repeat_n(0.0f32, pad));
-        }
-    }
-
+    let out_frames = (frames_in as f64 * ratio).round() as usize;
     let mut out_planar: Vec<Vec<f32>> = (0..channels).map(|_| Vec::new()).collect();
 
     let mut pos = 0;
-    while pos < total_in {
-        let end = (pos + chunk).min(total_in);
-        // Slices for this chunk.
-        let chunk_in: Vec<&[f32]> = planar.iter().map(|c| &c[pos..end]).collect();
-        let processed = resampler
-            .process(&chunk_in, None)
-            .map_err(|e| anyhow!("rubato process failed: {e}"))?;
+    while pos < frames_in || out_planar[0].len() < out_frames {
+        let end = (pos + chunk).min(frames_in);
+        let processed = if pos == end {
+            resampler.process_partial::<&[f32]>(None, None)
+        } else {
+            let chunk_in: Vec<&[f32]> = planar.iter().map(|c| &c[pos..end]).collect();
+            if end - pos == chunk {
+                resampler.process(&chunk_in, None)
+            } else {
+                resampler.process_partial(Some(&chunk_in), None)
+            }
+        }
+        .map_err(|e| anyhow!("rubato process failed: {e}"))?;
         for (ch, samples) in processed.into_iter().enumerate() {
             out_planar[ch].extend_from_slice(&samples);
         }
         pos = end;
     }
 
-    // Drop the leading resampler delay (silence warm-up), then trim to the
-    // expected output length (frames_in * ratio rounded). If the resampler
-    // produced fewer frames than expected (input shorter than the warm-up
-    // window), cap target_frames to what we actually have.
-    let target_frames = (frames_in as f64 * ratio).round() as usize;
-    let available = out_planar[0].len().saturating_sub(resampler_delay);
-    let out_frames = target_frames.min(available);
-    let start = resampler_delay.min(out_planar[0].len());
-
-    // Interleave from out_planar[ch][start .. start + out_frames].
+    // At a fixed ratio, the first block already starts near input frame zero.
     let mut out = Vec::with_capacity(out_frames * channels);
     for f in 0..out_frames {
-        out.extend(out_planar.iter().map(|chan| chan[start + f]));
+        out.extend(out_planar.iter().map(|chan| chan[f]));
     }
     Ok(out)
 }
